@@ -118,3 +118,21 @@ Medium for the frame, high for the palette. Screen bodies are independent functi
 of `(Model) string`, so replacing the frame or adding a tab bar is a change in one
 file. The tested invariants — width, fallbacks, empty states — are the parts worth
 keeping whatever the frame becomes.
+
+## Revision — the front door (2026-11-27)
+
+The decisions above are unchanged; the rendering was refined once the interface was
+reachable from a shipped binary for the first time (a `DefaultContext` defect had
+left it dead, so no one had seen it).
+
+- A block-letter masthead opens the home screen, three rows in two tones and a faint
+  base. It is drawn from the glyph set, so ASCII mode omits it rather than rendering
+  half-blocks as question marks, and a terminal narrower than the mark shows the
+  greeting alone.
+- The mark draws itself in about 160ms. That is the only decorative motion in the
+  program: it is a tick sequence that stops on its own, `PANTHEON_NO_ANIMATION`
+  renders the final frame, and nothing waits on it.
+- Sections are a label followed by a hairline, not a heading above a full-width rule.
+- The only container is a one-column gutter (`▎`, `|` in ASCII). Still no boxes.
+- The footer packs into at most two lines instead of truncating, because at 56
+  columns the old single line clipped the way out of the program.

@@ -357,6 +357,17 @@ footer (contextual shortcuts, transient status, errors)
   returns the terminal to the editor. Pantheon never embeds one.
 - **Layout arithmetic is the specification.** A test renders every screen at 56, 80,
   120 and 200 columns and asserts no line exceeds the width.
+- **Identity is drawn, not decorated.** A block-letter masthead, section labels that
+  run into a hairline, and cards whose only container is a one-column gutter give the
+  screens one shape without a single border. Each of them degrades: the masthead
+  disappears on a narrow terminal and in ASCII mode, the gutter becomes `|`, the
+  hairline becomes `-`.
+- **The footer packs.** At 56 columns the shortcut line wraps to at most two lines, so
+  "quit" is never the hint that falls off the edge. The frame reserves the lines the
+  footer actually used.
+- **Motion is decoration and nothing waits on it.** The masthead entrance is a tick
+  sequence that simply stops; `PANTHEON_NO_ANIMATION` renders the final frame, and a
+  missed tick costs nothing.
 
 ## 9. Trust boundaries
 

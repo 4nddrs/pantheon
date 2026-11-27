@@ -49,24 +49,32 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 	model = send(model, catalogLoadedMsg{catalog: cat})
 
 	view := model.View()
-	for _, text := range []string{"today", today.Date(at), want.ID, want.Description, "press t to open it"} {
+	for _, text := range []string{
+		"Code for the love of it.",
+		"2 challenges",
+		"today  " + today.Date(at),
+		want.ID,
+		want.Description,
+		"open it",
+	} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home should show %q:\n%s", text, view)
 		}
 	}
 
-	// The suggestion is primary, but nothing else left the screen.
-	for _, text := range []string{"Code for the love of it.", "challenge(s) available", "explore challenges", "history and progress"} {
+	// The masthead leads, and the suggestion comes before anything else that
+	// competes for attention.
+	for _, text := range []string{"█", "e explore", "H history", "? help"} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home lost %q:\n%s", text, view)
 		}
 	}
 
-	// The card comes before every other action, and right after the summary.
+	bannerAt := strings.Index(view, "█")
+	greetingAt := strings.Index(view, "Code for the love of it.")
 	todayAt := strings.Index(view, "today  ")
-	exploreAt := strings.Index(view, "explore challenges")
-	if todayAt < 0 || exploreAt < 0 || todayAt > exploreAt {
-		t.Errorf("today should precede the shortcuts:\n%s", view)
+	if bannerAt < 0 || greetingAt < 0 || todayAt < 0 || !(bannerAt < greetingAt && greetingAt < todayAt) {
+		t.Errorf("order should be masthead, greeting, today:\n%s", view)
 	}
 }
 

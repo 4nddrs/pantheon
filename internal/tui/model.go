@@ -51,6 +51,10 @@ type Model struct {
 	today     *catalog.Entry
 	todayDate string
 
+	// reveal is how many columns of the masthead have been drawn. -1 means "all of
+	// it": the reduced-motion state, and the final state of the entrance.
+	reveal int
+
 	entries  []catalog.Entry
 	filtered []catalog.Entry
 	cursor   int
@@ -106,6 +110,11 @@ func New(opts Options) *Model {
 		now = time.Now
 	}
 
+	reveal := 0
+	if opts.ReducedMotion {
+		reveal = -1
+	}
+
 	return &Model{
 		svc:           opts.Service,
 		theme:         theme,
@@ -116,15 +125,21 @@ func New(opts Options) *Model {
 		screen:        screenHome,
 		search:        search,
 		spinner:       spin,
+		reveal:        reveal,
 		filterValues:  [3]string{"", "", ""},
 		width:         80,
 		height:        24,
 	}
 }
 
-// Init starts the two loads the home screen needs.
+// Init starts the two loads the home screen needs, plus the masthead entrance
+// unless motion was suppressed.
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(loadCatalog(m.svc), loadWorkspaces(m.svc))
+	loads := []tea.Cmd{loadCatalog(m.svc), loadWorkspaces(m.svc)}
+	if m.reveal >= 0 && m.glyphs.BannerWidth() > 0 {
+		loads = append(loads, introTick())
+	}
+	return tea.Batch(loads...)
 }
 
 // Update is the single entry point for every message.
@@ -141,6 +156,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(typed)
 		return m, cmd
+
+	case introTickMsg:
+		if m.reveal < 0 {
+			return m, nil
+		}
+		width := m.glyphs.BannerWidth()
+		m.reveal += introStep
+		if m.reveal >= width {
+			m.reveal = -1
+			return m, nil
+		}
+		return m, introTick()
 
 	case catalogLoadedMsg:
 		m.loading = false
@@ -369,9 +396,10 @@ func (m *Model) View() string {
 	}
 
 	header := m.viewHeader()
-	footer := ui.Truncate(m.viewFooter(), m.width, m.glyphs.Ellipsis)
+	footer := m.viewFooter()
 
-	available := m.height - 4 // header, two rules, footer
+	// Header, two rules, and however many lines the footer needed at this width.
+	available := m.height - 3 - (strings.Count(footer, "\n") + 1)
 	if available < 1 {
 		available = 1
 	}
@@ -384,7 +412,8 @@ func (m *Model) View() string {
 }
 
 func (m *Model) viewHeader() string {
-	left := m.theme.Title("pantheon") + "  " + m.theme.Faint(m.svc.BuildInfo())
+	left := m.theme.Accent(m.glyphs.Bar) + " " +
+		m.theme.Title("pantheon") + "  " + m.theme.Faint(m.svc.BuildInfo())
 
 	if m.screen == screenHome {
 		return left
@@ -440,35 +469,72 @@ func (m *Model) viewFooter() string {
 	}
 
 	if m.consent != nil {
-		return m.theme.Hints(m.glyphs, [2]string{"y", "run it"}, [2]string{"n", "cancel"})
+		return m.packHints([][2]string{{"y", "run it"}, {"n", "cancel"}})
 	}
 
-	g := m.glyphs
 	switch m.screen {
 	case screenHome:
-		return m.theme.Hints(g, [2]string{"t", "today"}, [2]string{"e", "explore"},
-			[2]string{"w", "continue"}, [2]string{"H", "history"}, [2]string{"?", "help"},
-			[2]string{"q", "quit"})
+		return m.packHints([][2]string{{"t", "today"}, {"e", "explore"},
+			{"w", "continue"}, {"H", "history"}, {"?", "help"}, {"q", "quit"}})
 	case screenExplore:
-		return m.theme.Hints(g, [2]string{"/", "search"}, [2]string{"f", "filter"},
-			[2]string{"enter", "details"}, [2]string{"q", "back"})
+		return m.packHints([][2]string{{"/", "search"}, {"f", "filter"},
+			{"enter", "details"}, {"q", "back"}})
 	case screenDetail:
-		return m.theme.Hints(g, [2]string{"l", "language"}, [2]string{"s", "start"},
-			[2]string{"e", "editor"}, [2]string{"t", "test"}, [2]string{"q", "back"})
+		return m.packHints([][2]string{{"l", "language"}, {"s", "start"},
+			{"e", "editor"}, {"t", "test"}, {"q", "back"}})
 	case screenWorkspace:
-		return m.theme.Hints(g, [2]string{"t", "test"}, [2]string{"e", "editor"},
-			[2]string{"q", "home"})
+		return m.packHints([][2]string{{"t", "test"}, {"e", "editor"}, {"q", "home"}})
 	case screenResults:
-		return m.theme.Hints(g, [2]string{"j/k", "move"}, [2]string{"d", "detail"},
-			[2]string{"t", "run again"}, [2]string{"q", "back"})
+		return m.packHints([][2]string{{"j/k", "move"}, {"d", "detail"},
+			{"t", "run again"}, {"q", "back"}})
 	case screenHistory:
-		return m.theme.Hints(g, [2]string{"j/k", "move"}, [2]string{"enter", "open"},
-			[2]string{"q", "back"})
+		return m.packHints([][2]string{{"j/k", "move"}, {"enter", "open"}, {"q", "back"}})
 	case screenHelp:
-		return m.theme.Muted("Pantheon never needs a mouse.") + m.theme.Faint("  "+g.Dot+"  ") +
-			m.theme.Hints(g, [2]string{"q", "close help"})
+		return m.theme.Muted("Pantheon never needs a mouse.") +
+			m.theme.Faint("   "+m.glyphs.Dot+"   ") +
+			m.theme.Hints(m.glyphs, [2]string{"q", "close"})
 	}
 	return ""
+}
+
+// packHints lays the footer out in at most two lines. A footer that clips "quit"
+// off the screen at 56 columns is a footer that hides the way out.
+func (m *Model) packHints(pairs [][2]string) string {
+	const maxLines = 2
+
+	theme, g := m.theme, m.glyphs
+	separator := "  " + g.Dot + "  "
+	separatorPlain := len([]rune(separator))
+
+	var lines []string
+	line, widthUsed := "", 0
+
+	for _, pair := range pairs {
+		plain := len([]rune(pair[0] + " " + pair[1]))
+		if widthUsed > 0 && widthUsed+separatorPlain+plain > m.width {
+			lines = append(lines, line)
+			line, widthUsed = "", 0
+			if len(lines) == maxLines {
+				break
+			}
+		}
+		if widthUsed > 0 {
+			line += theme.Faint(separator)
+			widthUsed += separatorPlain
+		}
+		line += theme.Hint(pair[0], pair[1])
+		widthUsed += plain
+	}
+	if line != "" && len(lines) < maxLines {
+		lines = append(lines, line)
+	}
+
+	// Whatever did not fit is still reachable through ?; say so rather than
+	// silently dropping it.
+	if len(lines) == maxLines && strings.Count(strings.Join(lines, "\n"), g.Dot) < len(pairs)-1 {
+		lines[maxLines-1] = ui.Truncate(lines[maxLines-1], m.width, g.Ellipsis)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // contentWidth is the column budget: capped at 92 so a wide terminal does not

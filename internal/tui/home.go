@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -44,9 +45,9 @@ func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
-// viewHome is deliberately quiet: a greeting, the one thing worth resuming, a
-// count, and a handful of shortcuts. A dashboard would be the opposite of the
-// product.
+// viewHome is the front door: the masthead, one line of orientation, and at most
+// two cards. Everything else lives one keystroke away in the footer, which is why
+// this screen no longer repeats the shortcut list.
 func (m *Model) viewHome() string {
 	theme, g, width := m.theme, m.glyphs, m.contentWidth()
 
@@ -56,52 +57,149 @@ func (m *Model) viewHome() string {
 
 	var blocks []string
 
+	if banner := m.banner(width); banner != "" {
+		blocks = append(blocks, banner)
+	}
+
 	blocks = append(blocks, theme.Title(m.greeting()))
+	blocks = append(blocks, theme.Faint(ui.Truncate(m.summary(), width, g.Ellipsis)))
 
-	available := len(m.catalog.SupportedEntries())
-	blocked := len(m.workspaces)
-	done := 0
-	for _, ws := range m.workspaces {
-		if ws.Completed() {
-			done++
-		}
-	}
+	latest, resuming := m.resumeCandidate()
+	sameAsToday := resuming && m.today != nil && latest.ChallengeID == m.today.ID
 
-	summary := fmt.Sprintf("%d challenge(s) available", available)
-	if blocked > 0 {
-		summary += fmt.Sprintf("  %s  %d in progress, %d completed", g.Dot, blocked-done, done)
-	}
-	blocks = append(blocks, theme.Muted(ui.Truncate(summary, width, g.Ellipsis)))
-
-	// The daily challenge is the front door: it comes before resuming, because on
-	// a quiet machine there is nothing to resume and "what should I do?" is the
-	// only question. It is a suggestion, never a streak.
 	if m.today != nil {
-		blocks = append(blocks, m.todayBlock())
+		blocks = append(blocks,
+			theme.Section("today  "+m.todayDate, width, g)+"\n"+
+				theme.Card(g, m.todayCard(width, sameAsToday)))
 	}
 
-	if latest, ok := m.resumeCandidate(); ok {
-		// Resuming is the most useful action on this screen, so it gets the
-		// accent and the only card-like treatment: a rule and one action.
-		var b strings.Builder
-		b.WriteString(theme.Heading("continue") + "\n")
-		b.WriteString(theme.Accent(ui.Truncate(latest.ChallengeID, width, g.Ellipsis)) + "  " +
-			theme.Muted(latest.ChallengeVersion+"  "+latest.Language) + "\n")
-		b.WriteString(theme.Faint(strings.Repeat(g.Rule, ui.Clamp(width/2, 8, 40))) + "\n")
-		if latest.Completed() {
-			b.WriteString(theme.Muted(ui.Truncate("completed — revisit it, or start something new", width, g.Ellipsis)))
-		} else {
-			b.WriteString(theme.Muted("pick up where you left off: press w"))
-		}
-		blocks = append(blocks, b.String())
+	// Showing the same challenge twice is noise. When the workspace to resume is
+	// today's challenge, one card carries both actions.
+	if resuming && !sameAsToday {
+		blocks = append(blocks,
+			theme.Section("continue", width, g)+"\n"+
+				theme.Card(g, m.resumeCard(latest, width)))
 	}
 
-	blocks = append(blocks, m.homeShortcuts())
-
-	if m.catalogErr != nil {
-		blocks = append(blocks, theme.Warning(firstLine(m.catalogErr.Error())))
-	}
 	return ui.JoinVertical(blocks...)
+}
+
+// banner draws the masthead, respecting the reveal animation and the width. A
+// clipped block-letter mark is worse than none, so it simply does not appear on a
+// terminal that cannot hold it.
+func (m *Model) banner(width int) string {
+	masthead := m.glyphs.BannerWidth()
+	if masthead == 0 || width < masthead {
+		return ""
+	}
+	return m.theme.Banner(m.glyphs, m.reveal)
+}
+
+func (m *Model) summary() string {
+	available := len(m.catalog.SupportedEntries())
+	summary := fmt.Sprintf("%d challenges", available)
+	if available == 1 {
+		summary = "1 challenge"
+	}
+
+	if len(m.workspaces) > 0 {
+		done := 0
+		for _, ws := range m.workspaces {
+			if ws.Completed() {
+				done++
+			}
+		}
+		summary += fmt.Sprintf("  %s  %d in progress", m.glyphs.Dot, len(m.workspaces)-done)
+		if done > 0 {
+			summary += fmt.Sprintf("  %s  %d completed", m.glyphs.Dot, done)
+		}
+	}
+	return summary
+}
+
+// todayCard is one line of identity, one of description, and the key that opens
+// it. Metadata sits on the right edge so the card scans as a column.
+func (m *Model) todayCard(width int, resuming bool) []string {
+	theme, g := m.theme, m.glyphs
+	entry := m.today
+
+	meta := make([]string, 0, 3)
+	for _, value := range []string{entry.Difficulty, entry.DisplayTime()} {
+		if value != "" && value != "-" {
+			meta = append(meta, value)
+		}
+	}
+	if len(entry.Languages) > 0 {
+		meta = append(meta, entry.Languages[0])
+	}
+
+	lines := []string{
+		twoTone(theme, entry.ID, strings.Join(meta, " "+g.Dot+" "), width),
+	}
+	if entry.Description != "" {
+		lines = append(lines, theme.Muted(
+			ui.Truncate(entry.Description, width, g.Ellipsis)))
+	}
+	actions := theme.Accent("t") + " " + theme.Muted("open it")
+	if resuming {
+		actions += theme.Faint("   "+g.Dot+"   ") +
+			theme.Accent("w") + " " + theme.Muted("resume")
+	}
+	lines = append(lines, actions)
+	return lines
+}
+
+func (m *Model) resumeCard(latest WorkspaceSummary, width int) []string {
+	theme := m.theme
+
+	lines := []string{
+		twoTone(theme, latest.ChallengeID, latest.ChallengeVersion+"  "+latest.Language, width),
+	}
+
+	state := theme.Muted("not run yet")
+	switch {
+	case latest.Completed():
+		state = theme.Success("completed")
+	case latest.State == "attempted":
+		state = theme.Muted("in progress")
+	}
+	if latest.LastOpenedAt != nil {
+		state += theme.Faint("   "+m.glyphs.Dot+"   ") +
+			theme.Faint("opened "+humanAgo(*latest.LastOpenedAt))
+	}
+	lines = append(lines, state)
+
+	lines = append(lines, theme.Accent("w")+"  "+theme.Muted("resume"))
+	return lines
+}
+
+// twoTone renders a left/right pair aligned to width. The arithmetic runs on the
+// plain strings and styling happens afterwards, because a styled string cannot be
+// measured by its length.
+func twoTone(theme ui.Theme, left, right string, width int) string {
+	gap := width - len([]rune(left)) - len([]rune(right))
+	if gap < 1 {
+		gap = 1
+	}
+	return theme.Accent(left) + strings.Repeat(" ", gap) + theme.Muted(right)
+}
+
+// humanAgo is the only relative time the interface shows. Anything older than a
+// week gets a date, because "43 days ago" is arithmetic, not information.
+func humanAgo(t time.Time) string {
+	elapsed := time.Since(t)
+	switch {
+	case elapsed < time.Minute:
+		return "just now"
+	case elapsed < time.Hour:
+		return fmt.Sprintf("%dm ago", int(elapsed.Minutes()))
+	case elapsed < 24*time.Hour:
+		return fmt.Sprintf("%dh ago", int(elapsed.Hours()))
+	case elapsed < 7*24*time.Hour:
+		return fmt.Sprintf("%dd ago", int(elapsed.Hours()/24))
+	default:
+		return t.Format("2006-01-02")
+	}
 }
 
 func (m *Model) homeWithoutCatalog() string {
@@ -148,54 +246,4 @@ func (m *Model) refreshToday() {
 	if entry, ok := today.Pick(m.catalog, at); ok {
 		m.today = &entry
 	}
-}
-
-// todayBlock is the primary suggestion on the landing screen. It stays one quiet
-// card: a date, one challenge, one action. No counter, no streak, no history.
-func (m *Model) todayBlock() string {
-	theme, g, width := m.theme, m.glyphs, m.contentWidth()
-	entry := m.today
-
-	meta := make([]string, 0, 3)
-	for _, value := range []string{entry.Category, entry.Difficulty, entry.DisplayTime()} {
-		if value != "" && value != "-" {
-			meta = append(meta, value)
-		}
-	}
-	tail := ""
-	if len(meta) > 0 {
-		tail = "  " + strings.Join(meta, "  ")
-	}
-	// The id gets what the metadata does not need, so the card cannot overflow.
-	idWidth := ui.Clamp(width-len([]rune(tail)), 8, width)
-
-	var b strings.Builder
-	b.WriteString(theme.Heading("today") + "  " + theme.Muted(m.todayDate) + "\n")
-	b.WriteString(theme.Accent(ui.Truncate(entry.ID, idWidth, g.Ellipsis)) + theme.Muted(tail) + "\n")
-	if entry.Description != "" {
-		b.WriteString(theme.Muted(ui.Truncate(entry.Description, width, g.Ellipsis)) + "\n")
-	}
-	b.WriteString(theme.Faint(strings.Repeat(g.Rule, ui.Clamp(width/2, 8, 40))) + "\n")
-	b.WriteString(theme.Muted("press t to open it"))
-	return b.String()
-}
-
-func (m *Model) homeShortcuts() string {
-	theme, g := m.theme, m.glyphs
-	rows := [][2]string{
-		{"t", "today's challenge"},
-		{"e", "explore challenges"},
-		{"w", "continue the last workspace"},
-		{"H", "history and progress"},
-		{"r", "refresh the catalog"},
-	}
-
-	var b strings.Builder
-	b.WriteString(theme.Heading("shortcuts") + "\n")
-	for _, row := range rows {
-		b.WriteString(theme.Accent(row[0]) + "  " + theme.Muted(row[1]) + "\n")
-	}
-	b.WriteString(theme.Accent("?") + "  " + theme.Muted("every shortcut") + "\n")
-	b.WriteString("\n" + theme.Faint(strings.Repeat(g.Rule, ui.Clamp(m.contentWidth()/2, 8, 40))))
-	return b.String()
 }

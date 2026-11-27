@@ -273,9 +273,9 @@ func (m *Model) viewHistory() string {
 	theme, g, width := m.theme, m.glyphs, m.contentWidth()
 
 	var blocks []string
-	blocks = append(blocks, theme.Title("history"))
 
 	if len(m.workspaces) == 0 {
+		blocks = append(blocks, theme.Title("history"))
 		blocks = append(blocks, theme.Empty(g,
 			"Nothing recorded yet.",
 			ui.Wrap("Start a challenge from explore (press e) and it will appear here.", width)))

@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"time"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/4nddrs/pantheon/internal/catalog"
@@ -41,6 +43,18 @@ type (
 		err error
 	}
 )
+
+// introTickMsg advances the masthead entrance. It is decorative and nothing waits
+// on it: if the tick never arrives, the mark is simply drawn by the -1 state.
+type introTickMsg struct{}
+
+// introStep is how many columns appear per frame. Six columns at 24ms gives a
+// ~160ms wipe for a 39-column mark: visible, over before it becomes a wait.
+const introStep = 6
+
+func introTick() tea.Cmd {
+	return tea.Tick(24*time.Millisecond, func(time.Time) tea.Msg { return introTickMsg{} })
+}
 
 // Every command runs in its own goroutine, managed by Bubble Tea. No handler
 // blocks the render loop.

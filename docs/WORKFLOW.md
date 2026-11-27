@@ -81,45 +81,40 @@ it again.
 terminal; a pipe gets a plain summary instead, so scripts never see an alternate
 screen. The frames below are captured at 100×32.
 
+The masthead draws itself once, in about 160ms, unless `PANTHEON_NO_ANIMATION` is
+set; every other capability has a fallback too: no colour (`NO_COLOR`), ASCII
+glyphs (`PANTHEON_ASCII`, which drops the block masthead rather than rendering it
+broken), and a footer that packs into two lines instead of clipping the way out on
+a narrow terminal.
+
 ### Home
 
 ```
-pantheon  dev
+▎ pantheon  dev
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+   █▀▀▄ ▄▀▀▄ █▄ █ ▀█▀  █ █  █▀▀  ▄▀▄  █▄ █
+   █▀▀  █▀▀█ █ ▀█  █   █▀█  █▀▀  █ █  █ ▀█
+   ▀    ▀  ▀ ▀  ▀  ▀   ▀ ▀  ▀▀▀   ▀   ▀  ▀
+
    Welcome back.
 
-   3 challenge(s) available  ·  1 in progress, 0 completed
+   3 challenges  ·  1 in progress
 
-   today  2026-11-27
-   build-your-own-grep  low-level  intermediate  2h
-   Implement the matching core of grep - literal and regular-expression search across lines, w…
-   ────────────────────────────────────────
-   press t to open it
-
-   continue
-   build-your-own-grep  1.0.0  go
-   ────────────────────────────────────────
-   pick up where you left off: press w
-
-   shortcuts
-   t  today's challenge
-   e  explore challenges
-   w  continue the last workspace
-   H  history and progress
-   r  refresh the catalog
-   ?  every shortcut
-
-   ────────────────────────────────────────
+   today  2026-11-27  ─────────────────────────────────────────────────────────────────────────
+   ▎ build-your-own-grep                                                   intermediate · 2h · go
+   ▎ Implement the matching core of grep - literal and regular-expression search across lines, w…
+   ▎ t open it   ·   w resume
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 t today  ·  e explore  ·  w continue  ·  H history  ·  ? help  ·  q quit
 ```
 
-The daily suggestion leads; resuming and the shortcuts are still there, unchanged.
+The daily suggestion leads; resuming is the same card when the workspace is today's
+challenge, so the same thing is never shown twice.
 
 ### Explore
 
 ```
-pantheon  dev                                              explore
+▎ pantheon  dev                             explore
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    category: any   difficulty: any   language: any   3 shown
 
@@ -133,7 +128,7 @@ pantheon  dev                                              explore
 ### Challenge
 
 ```
-pantheon  dev                                  build-your-own-grep
+▎ pantheon  dev                 build-your-own-grep
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    Build your own grep  A pattern-matching engine, from the inside out
 
@@ -146,7 +141,7 @@ pantheon  dev                                  build-your-own-grep
    Implement the matching core of grep - literal and regular-expression search across lines,
    with case-insensitive and inverted matching.
 
-   instructions
+   instructions  ──────────────────────────────────────────────────────────────────────────────
    `grep` is one of the oldest tools you use every day, and one of the most under-appreciated.
    Strip away the flags and it does one thing: **tell you which lines of a stream match a
    pattern**.
@@ -166,7 +161,7 @@ text belongs on a reading surface, not in a preview.
 ### Workspace
 
 ```
-pantheon  dev                                  build-your-own-grep
+▎ pantheon  dev                 build-your-own-grep
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep
 
@@ -185,10 +180,8 @@ t test  ·  e editor  ·  q home
 ### History
 
 ```
-pantheon  dev                                              history
+▎ pantheon  dev                             history
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-   history
-
    0 completed  ·  1 in progress
 
      › build-your-own-grep                       1.0.0  go  attempted
@@ -230,7 +223,7 @@ Accepting is an act, not a setting: `--yes` in a script, or the prompt in a
 terminal — or the same notice as an overlay in the interface:
 
 ```
-pantheon  dev                                              consent
+▎ pantheon  dev                             consent
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    Before this runs
 
@@ -288,11 +281,11 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 ### Results, in the interface
 
 ```
-pantheon  dev                        build-your-own-grep · results
+▎ pantheon  dev       build-your-own-grep · results
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep  1.0.0  go
 
-   ✗ 10 failed   0 passed in 166ms
+   ✗ 10 failed   0 passed in 162ms
 
      › ✗ challenge/TestMatchLiteralSubstring
        ✗ challenge/TestMatchTreatsPatternAsRegularExpression

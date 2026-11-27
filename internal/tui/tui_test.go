@@ -251,7 +251,7 @@ func TestASCIIFallbackAvoidsUnicodeGlyphs(t *testing.T) {
 	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
 
 	view := model.View()
-	for _, glyph := range []string{"✓", "✗", "›", "·", "─"} {
+	for _, glyph := range []string{"✓", "✗", "›", "·", "─", "█", "▀", "▄", "▎"} {
 		if strings.Contains(view, glyph) {
 			t.Errorf("ASCII mode leaked the unicode glyph %q", glyph)
 		}

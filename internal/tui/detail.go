@@ -100,7 +100,7 @@ func (m *Model) viewDetail() string {
 	if m.detail.Installed && m.detail.Instructions != "" {
 		preview := ui.Truncate(roflatten(m.detail.Instructions), m.bodyHeight()*width/2, g.Ellipsis)
 		blocks = append(blocks,
-			theme.Heading("instructions")+"\n"+
+			theme.Section("instructions", width, g)+"\n"+
 				theme.Muted(ui.Wrap(preview, width)))
 	} else if !m.detail.Installed {
 		blocks = append(blocks, theme.Muted(

@@ -49,7 +49,7 @@ Six screens, one frame, keyboard only.
 
 | | |
 | --- | --- |
-| **home** | a greeting, today's challenge, the workspace to resume, a count, shortcuts |
+| **home** | a masthead, one line of orientation, today's challenge, the workspace to resume |
 | **explore** | categories, difficulty, languages, search |
 | **challenge** | metadata, language selection, instructions, actions |
 | **workspace** | challenge, language, location, last result |
@@ -58,6 +58,11 @@ Six screens, one frame, keyboard only.
 
 `e` explore · `t` today · `w` continue · `H` history · `j/k` move · `enter` open ·
 `?` all shortcuts · `q` back · `ctrl+c` quit.
+
+The home screen opens with a block-letter masthead that draws itself once, in
+about 160ms. Sections are labels that run into a hairline, and the only container is
+a one-column gutter; nothing is boxed. The footer wraps to two lines on a narrow
+terminal instead of clipping the way out.
 
 Themes: `default`, `nord`, `catppuccin`, `gruvbox`, `mono`, and `terminal` — which
 uses your terminal's own sixteen colours. Set `theme` in the configuration file.
