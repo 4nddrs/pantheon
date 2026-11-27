@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/4nddrs/pantheon/internal/app"
+	"github.com/4nddrs/pantheon/internal/ui"
 )
 
 // installation isolates the whole CLI: every directory Pantheon touches lives
@@ -128,6 +129,33 @@ func (i *installation) writeCatalog(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestDefaultContextDetectsTheTerminal(t *testing.T) {
+	// The binary decides between the interface and the pipe summary from this
+	// flag. It is resolved from stdout, so `pantheon` in a terminal opens the
+	// interface; a pipe gets the summary. Before this was wired, the interface was
+	// unreachable from the shipped binary.
+	out := &bytes.Buffer{}
+	in := strings.NewReader("")
+
+	interactive := contextFor(out, out, in, true)
+	if !interactive.IsTerminal {
+		t.Error("contextFor should keep an interactive flag")
+	}
+	if interactive.Out != out || interactive.In != in {
+		t.Error("contextFor should forward the streams it was given")
+	}
+
+	batch := contextFor(out, out, in, false)
+	if batch.IsTerminal {
+		t.Error("contextFor should keep a non-interactive flag")
+	}
+
+	// And the real constructor must agree with the terminal detection it uses.
+	if got, want := DefaultContext().IsTerminal, ui.IsTerminal(os.Stdout); got != want {
+		t.Errorf("DefaultContext().IsTerminal = %v, want %v (from os.Stdout)", got, want)
+	}
 }
 
 func TestVersionPrintsBuildInformation(t *testing.T) {

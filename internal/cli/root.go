@@ -48,14 +48,26 @@ type Context struct {
 }
 
 // DefaultContext wires the real process streams.
+//
+// IsTerminal is resolved here, once, because it is a property of the process
+// rather than of a command: the interface, the editor launch and the consent
+// prompt all read it. Leaving it unset made `pantheon` print the pipe summary in a
+// terminal and stopped `pantheon start` from opening an editor.
 func DefaultContext() *Context {
+	return contextFor(os.Stdout, os.Stderr, os.Stdin, ui.IsTerminal(os.Stdout))
+}
+
+// contextFor builds a context from explicit streams. The terminal flag is a
+// parameter so both branches are testable without allocating a pty.
+func contextFor(out io.Writer, errOut io.Writer, in io.Reader, isTerminal bool) *Context {
 	return &Context{
-		Out:      os.Stdout,
-		Err:      os.Stderr,
-		In:       os.Stdin,
-		Getenv:   os.Getenv,
-		LookPath: func(name string) (string, error) { return exec.LookPath(name) },
-		NewApp:   app.New,
+		Out:        out,
+		Err:        errOut,
+		In:         in,
+		Getenv:     os.Getenv,
+		LookPath:   func(name string) (string, error) { return exec.LookPath(name) },
+		NewApp:     app.New,
+		IsTerminal: isTerminal,
 	}
 }
 
