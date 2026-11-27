@@ -36,9 +36,15 @@ type Glyphs struct {
 	Rule     string
 	Star     string
 	Bullet   string
+	// Bar is the card gutter: one column that runs down the left of a block.
+	Bar string
+	// Banner is the block-letter masthead, one string per row, or nil when the
+	// terminal gets the typeset fallback instead.
+	Banner []string
 }
 
-// UnicodeGlyphs is the default set.
+// UnicodeGlyphs is the default set. The masthead is block art: it exists only in
+// this set, because half-blocks rendered as '?' look worse than no banner.
 var UnicodeGlyphs = Glyphs{
 	Check:    "✓",
 	Cross:    "✗",
@@ -49,6 +55,12 @@ var UnicodeGlyphs = Glyphs{
 	Rule:     "─",
 	Star:     "★",
 	Bullet:   "•",
+	Bar:      "▎",
+	Banner: []string{
+		"█▀▀▄ ▄▀▀▄ █▄ █ ▀█▀  █ █  █▀▀  ▄▀▄  █▄ █",
+		"█▀▀  █▀▀█ █ ▀█  █   █▀█  █▀▀  █ █  █ ▀█",
+		"▀    ▀  ▀ ▀  ▀  ▀   ▀ ▀  ▀▀▀   ▀   ▀  ▀",
+	},
 }
 
 // ASCIIGlyphs is the fallback for terminals without UTF-8.
@@ -62,6 +74,15 @@ var ASCIIGlyphs = Glyphs{
 	Rule:     "-",
 	Star:     "*",
 	Bullet:   "*",
+	Bar:      "|",
+}
+
+// BannerWidth is the visible width of the masthead, or zero when the set has none.
+func (g Glyphs) BannerWidth() int {
+	if len(g.Banner) == 0 {
+		return 0
+	}
+	return len([]rune(g.Banner[0]))
 }
 
 // ResolveGlyphs picks a set from the environment.

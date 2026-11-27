@@ -99,3 +99,63 @@ func TestStripANSIHandlesCSNAndOSC(t *testing.T) {
 		}
 	}
 }
+
+func TestBannerRevealsColumnByColumn(t *testing.T) {
+	theme := NewTheme("default", false)
+
+	full := theme.Banner(UnicodeGlyphs, -1)
+	if full == "" {
+		t.Fatal("the Unicode set should have a masthead")
+	}
+
+	rows := strings.Split(full, "\n")
+	width := UnicodeGlyphs.BannerWidth()
+	for _, row := range rows {
+		if got := len([]rune(row)); got != width {
+			t.Errorf("row is %d columns, want %d: %q", got, width, row)
+		}
+	}
+
+	// Every reveal frame has the same width, so the mark never shears.
+	for _, columns := range []int{1, 10, width - 1} {
+		for _, row := range strings.Split(theme.Banner(UnicodeGlyphs, columns), "\n") {
+			if got := len([]rune(row)); got != columns {
+				t.Errorf("reveal %d produced a %d-column row: %q", columns, got, row)
+			}
+		}
+	}
+
+	if got := theme.Banner(UnicodeGlyphs, 0); got != "" {
+		t.Errorf("reveal 0 should draw nothing, got %q", got)
+	}
+	if got := theme.Banner(ASCIIGlyphs, -1); got != "" {
+		t.Errorf("the ASCII set must not pretend to have a masthead, got %q", got)
+	}
+}
+
+func TestSectionAndCardFitTheirWidth(t *testing.T) {
+	theme := NewTheme("default", false)
+
+	section := theme.Section("today  2026-11-27", 50, UnicodeGlyphs)
+	if got := len([]rune(section)); got != 50 {
+		t.Errorf("section is %d columns, want 50", got)
+	}
+
+	card := theme.Card(UnicodeGlyphs, []string{"one", "two"})
+	for _, line := range strings.Split(card, "\n") {
+		if !strings.HasPrefix(line, UnicodeGlyphs.Bar+" ") {
+			t.Errorf("card line lost its gutter: %q", line)
+		}
+	}
+}
+
+func TestTwoColumnAlignsTheRightEdge(t *testing.T) {
+	theme := NewTheme("default", false)
+	line := theme.TwoColumn("id", "2h", 20, UnicodeGlyphs)
+	if got := len([]rune(line)); got != 20 {
+		t.Errorf("two-column line is %d columns, want 20: %q", got, line)
+	}
+	if !strings.HasSuffix(line, "2h") {
+		t.Errorf("the right column should end the line: %q", line)
+	}
+}

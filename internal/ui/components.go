@@ -35,9 +35,10 @@ func (t Theme) Cursor(focused bool, g Glyphs, text string) string {
 	return "    " + text
 }
 
-// Hint renders one keyboard shortcut: key in accent, description muted.
+// Hint renders one keyboard shortcut: key in accent, description faint. The
+// footer must be readable without competing with the content above it.
 func (t Theme) Hint(key, description string) string {
-	return t.Accent(key) + " " + t.Muted(description)
+	return t.Accent(key) + " " + t.Faint(description)
 }
 
 // Hints joins shortcuts with the theme's dot separator.
@@ -317,3 +318,43 @@ func JoinVertical(blocks ...string) string {
 }
 
 var _ = lipgloss.NewStyle
+
+// Section is a label followed by a hairline to the full width. It replaces the
+// full-width rule that used to sit under every heading: the label carries the
+// structure, the line only closes it.
+func (t Theme) Section(label string, width int, g Glyphs) string {
+	if label == "" {
+		return ""
+	}
+	labelWidth := len([]rune(label))
+	fill := width - labelWidth - 2
+	if fill < 2 {
+		return t.Heading(label)
+	}
+	return t.Heading(label) + "  " + t.Faint(strings.Repeat(g.Rule, fill))
+}
+
+// Card renders a block with a one-column gutter down its left edge. It is the
+// interface's only container: no borders, no fills, no boxes.
+func (t Theme) Card(g Glyphs, lines []string) string {
+	if len(lines) == 0 {
+		return ""
+	}
+	bar := t.Faint(g.Bar)
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = bar + " " + line
+	}
+	return strings.Join(out, "\n")
+}
+
+// TwoColumn puts left and right on one line, right-aligned to width. Both strings
+// must be plain; styling happens after the arithmetic, because a styled string
+// cannot be measured by its length.
+func (t Theme) TwoColumn(left, right string, width int, g Glyphs) string {
+	gap := width - len([]rune(left)) - len([]rune(right))
+	if gap < 1 {
+		return left + " " + right
+	}
+	return left + strings.Repeat(" ", gap) + right
+}

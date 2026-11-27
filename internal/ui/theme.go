@@ -10,6 +10,7 @@ package ui
 
 import (
 	"io"
+	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -18,7 +19,10 @@ import (
 // Palette is the colour vocabulary of a theme. Values are ANSI-256 indexes so a
 // theme degrades on a terminal without true colour.
 type Palette struct {
-	Accent  string
+	Accent string
+	// Accent2 is the lighter partner of Accent, used only where two tones carry a
+	// shape: the masthead's top row, and the emphasis in a card title.
+	Accent2 string
 	Strong  string
 	Body    string
 	Muted   string
@@ -37,6 +41,7 @@ type Palette struct {
 var palettes = map[string]Palette{
 	"default": {
 		Accent:  "173", // clay
+		Accent2: "216", // light clay, as if lit from above
 		Strong:  "252",
 		Body:    "250",
 		Muted:   "243",
@@ -47,6 +52,7 @@ var palettes = map[string]Palette{
 	},
 	"nord": {
 		Accent:  "110",
+		Accent2: "152",
 		Strong:  "253",
 		Body:    "252",
 		Muted:   "245",
@@ -57,6 +63,7 @@ var palettes = map[string]Palette{
 	},
 	"catppuccin": {
 		Accent:  "183",
+		Accent2: "219",
 		Strong:  "254",
 		Body:    "253",
 		Muted:   "245",
@@ -67,6 +74,7 @@ var palettes = map[string]Palette{
 	},
 	"gruvbox": {
 		Accent:  "214",
+		Accent2: "208",
 		Strong:  "223",
 		Body:    "223",
 		Muted:   "245",
@@ -77,6 +85,7 @@ var palettes = map[string]Palette{
 	},
 	"mono": {
 		Accent:  "252",
+		Accent2: "255",
 		Strong:  "255",
 		Body:    "252",
 		Muted:   "245",
@@ -88,6 +97,7 @@ var palettes = map[string]Palette{
 	// terminal-native: ANSI base colours, remapped by the user's terminal theme.
 	"terminal": {
 		Accent:  "6",
+		Accent2: "4",
 		Strong:  "15",
 		Body:    "7",
 		Muted:   "8",
@@ -203,3 +213,47 @@ func (t Theme) Selected(s string) string {
 
 // Dimmed renders a row that is present but out of focus.
 func (t Theme) Dimmed(s string) string { return t.style(t.palette.Muted).Render(s) }
+
+// AccentSoft is the second tone of a two-tone shape: the lit edge of the masthead,
+// the number in a card title.
+func (t Theme) AccentSoft(s string) string { return t.style(t.palette.Accent2).Render(s) }
+
+// Banner renders the block masthead with light falling from above: the top row in
+// the soft accent, the body in the accent, the base faint. With columns >= 0 it
+// reveals only that many columns, which is how the entrance animation works; pass
+// -1 (or any value past the width) for the whole mark.
+func (t Theme) Banner(g Glyphs, columns int) string {
+	if len(g.Banner) == 0 {
+		return ""
+	}
+
+	total := g.BannerWidth()
+	if columns >= 0 && columns < total {
+		total = columns
+	}
+	if total <= 0 {
+		return ""
+	}
+
+	rows := make([]string, 0, len(g.Banner))
+	for i, line := range g.Banner {
+		visible := []rune(line)
+		if len(visible) > total {
+			visible = visible[:total]
+		}
+
+		var style func(string) string
+		switch {
+		case i == 0:
+			style = t.AccentSoft
+		case i == len(g.Banner)-1:
+			style = t.Faint
+		default:
+			style = t.Accent
+		}
+		// Keep every row the same visual width so the reveal does not shear the
+		// block apart: pad with spaces, which the terminal does not colour.
+		rows = append(rows, style(string(visible))+strings.Repeat(" ", total-len(visible)))
+	}
+	return strings.Join(rows, "\n")
+}
