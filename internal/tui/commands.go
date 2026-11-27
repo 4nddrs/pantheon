@@ -48,10 +48,10 @@ type (
 // on it: if the tick never arrives, the mark is simply drawn by the -1 state.
 type introTickMsg struct{}
 
-// introStep is how many letters appear per frame. One letter every 18ms gives a
-// ~270ms wipe for the 15-column wordmark: visible, and over before it becomes a
+// introStep is how many columns appear per frame. A sixth of the mark every 18ms
+// gives a ~430ms wipe whatever the width: visible, and over before it becomes a
 // wait. Nothing waits on it.
-const introStep = 1
+const introStep = 3
 
 func introTick() tea.Cmd {
 	return tea.Tick(18*time.Millisecond, func(time.Time) tea.Msg { return introTickMsg{} })

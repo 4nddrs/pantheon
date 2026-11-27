@@ -66,13 +66,13 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 
 	// The masthead leads, and the suggestion comes before anything else that
 	// competes for attention.
-	for _, text := range []string{"P A N T H E O N", "T TODAY", "? HELP"} {
+	for _, text := range []string{"CODE FOR THE LOVE OF IT.", "Good morning.", "T TODAY", "? HELP"} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home lost %q:\n%s", text, view)
 		}
 	}
 
-	wordmarkAt := strings.Index(view, "P A N T H E O N")
+	wordmarkAt := strings.Index(view, "CODE FOR THE LOVE OF IT.")
 	questionAt := strings.Index(view, "What are we building today?")
 	todayAt := strings.Index(view, "TODAY  ")
 	if wordmarkAt < 0 || questionAt < 0 || todayAt < 0 || !(wordmarkAt < questionAt && questionAt < todayAt) {

@@ -57,7 +57,7 @@ func (m *Model) viewHome() string {
 
 	var blocks []string
 
-	blocks = append(blocks, m.welcome(width))
+	blocks = append(blocks, m.banner(width))
 	blocks = append(blocks, theme.Title("What are we building today?"))
 	if summary := m.summary(); summary != "" {
 		blocks = append(blocks, theme.Faint(summary))
@@ -81,16 +81,35 @@ func (m *Model) viewHome() string {
 	return ui.JoinVertical(blocks...)
 }
 
-// welcome is the landing banner. The wordmark reveals letter by letter unless
-// motion was suppressed; the symbol, the promise and the greeting are never
-// withheld, because an entrance must not delay information.
-func (m *Model) welcome(width int) string {
+// banner is the landing art: the largest wordmark the width can hold, revealed
+// column by column unless motion was suppressed. The tagline and the greeting
+// never wait for the entrance.
+func (m *Model) banner(width int) string {
 	columns := -1
 	if m.reveal >= 0 {
 		columns = m.reveal
 	}
+
+	if art := ui.BannerArt(width, m.glyphs.Unicode); art != nil {
+		return m.theme.Banner(art, columns) + "\n" +
+			m.theme.Secondary(m.glyphs.Logo) + "  " +
+			m.theme.Faint("CODE FOR THE LOVE OF IT.") + "\n" +
+			m.theme.Muted(m.greeting())
+	}
+
+	// Narrow or ASCII: the typeset wordmark, which still reads as the product
+	// instead of a clipped half-block.
 	return m.theme.Welcome(m.glyphs, "pantheon",
 		"code for the love of it.", m.greeting(), columns)
+}
+
+// revealWidth is how many columns the entrance has to draw: the art if it fits,
+// otherwise the typeset wordmark.
+func (m *Model) revealWidth() int {
+	if art := ui.BannerArt(m.contentWidth(), m.glyphs.Unicode); art != nil {
+		return ui.ArtWidth(art)
+	}
+	return ui.WordmarkWidth("pantheon")
 }
 
 func (m *Model) summary() string {
@@ -115,9 +134,20 @@ func (m *Model) summary() string {
 	return summary
 }
 
-// row aligns a left label and a right metadata column inside a panel.
+// row aligns a left label and a right metadata column inside a panel. When the
+// two cannot share the line, the metadata gives way: the challenge id is the thing
+// the user acts on.
 func (m *Model) row(left, right string, width int) string {
 	right = strings.ToUpper(right)
+
+	room := width - len([]rune(left)) - 2
+	if room < 4 {
+		return m.theme.Lavender(ui.Truncate(left, width, m.glyphs.Ellipsis))
+	}
+	if len([]rune(right)) > room {
+		right = ui.Truncate(right, room, m.glyphs.Ellipsis)
+	}
+
 	gap := width - len([]rune(left)) - len([]rune(right))
 	if gap < 1 {
 		gap = 1

@@ -53,11 +53,11 @@ func TestMastheadEntranceRunsAndEnds(t *testing.T) {
 	// already drawing.
 	next, _ := model.Update(introTickMsg{})
 	model = next.(*Model)
-	if !strings.Contains(model.welcome(80), "P") {
-		t.Fatal("the wordmark should draw after the first step")
+	if model.reveal <= 0 {
+		t.Fatal("the entrance should advance after a tick")
 	}
 
-	width := ui.WordmarkWidth("pantheon")
+	width := model.revealWidth()
 	for step := 0; step < width; step += introStep {
 		next, cmd := model.Update(introTickMsg{})
 		model = next.(*Model)
@@ -69,8 +69,8 @@ func TestMastheadEntranceRunsAndEnds(t *testing.T) {
 	if model.reveal != -1 {
 		t.Fatalf("reveal = %d, want -1 (complete)", model.reveal)
 	}
-	if got := model.welcome(80); !strings.Contains(got, "P A N T H E O N") {
-		t.Errorf("the completed wordmark is missing:\n%s", got)
+	if got := model.banner(80); !strings.Contains(got, "██") {
+		t.Errorf("the completed art is missing:\n%s", got)
 	}
 }
 

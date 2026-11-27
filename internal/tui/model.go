@@ -177,7 +177,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.reveal < 0 {
 			return m, nil
 		}
-		width := ui.WordmarkWidth("pantheon")
+		width := m.revealWidth()
 		m.reveal += introStep
 		if m.reveal >= width {
 			m.reveal = -1

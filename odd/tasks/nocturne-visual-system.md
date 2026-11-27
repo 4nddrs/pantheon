@@ -90,3 +90,11 @@ default. After using it, the maintainer asked for the opposite on both counts:
   `default` resolves to `catppuccin`.
 
 ADR-016 carries the revision; the earlier decision is recorded, not erased.
+
+### Revision — the wordmark as art
+
+The typeset wordmark was too quiet for a front door. It is now ASCII/ANSI art in
+three sizes (box-drawing at 71 columns, half blocks at 39, plain ASCII without
+UTF-8), each row one gradient band: lavender, mauve, pink. Verified at 100x32, 80x30,
+56x26, 44x20 and in ASCII mode; the bytes carry one escape per row, not per glyph, so
+the entrance does not stutter over SSH.

@@ -98,25 +98,36 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ◇ PANTHEON  0.1.0
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-   ◇  P A N T H E O N
-   CODE FOR THE LOVE OF IT.
+   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗
+   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║
+   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║
+   ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║
+   ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
+   ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
+   ◇  CODE FOR THE LOVE OF IT.
    Good evening.
 
    What are we building today?
 
    3 challenges  ·  1 in progress
 
-   ╭─ TODAY  2026-11-27 ──────────────────────────────────────────────────────────────────────╮
-   │ build-your-own-grep                                               INTERMEDIATE · 2H · GO │
-   │ Implement the matching core of grep - literal and regular-expression search across line… │
-   │ t open   ·   w resume                                                                    │
-   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ TODAY  2026-11-27 ────────────────────────────────────────────────────────────────────────╮
+   │ build-your-own-grep                                                 INTERMEDIATE · 2H · GO │
+   │ Implement the matching core of grep - literal and regular-expression search across lines,… │
+   │ t open   ·   w resume                                                                      │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
  NORMAL  HOME  3 CHALLENGES                                              T TODAY  E EXPLORE  ? HELP
 ```
-
-The greeting comes from the clock, the daily suggestion leads, and resuming shares
-the same panel when the workspace is today's challenge — the same thing is never
-shown twice.
 
 ### Explore
 

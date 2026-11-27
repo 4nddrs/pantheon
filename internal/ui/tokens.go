@@ -40,6 +40,9 @@ type Glyphs struct {
 	Bar string
 	// Logo is the compact brand symbol.
 	Logo string
+	// Unicode reports whether the set can draw box-drawing art. A terminal
+	// without UTF-8 gets the plain wordmark instead of replacement characters.
+	Unicode bool
 	// Border draws panels: one set for Unicode, one for ASCII.
 	Border BorderSet
 	// ProgressFilled and ProgressEmpty draw a bar.
@@ -72,6 +75,7 @@ var UnicodeGlyphs = Glyphs{
 	Bullet:         "•",
 	Bar:            "▎",
 	Logo:           "◇",
+	Unicode:        true,
 	Border:         BorderSet{"╭", "╮", "╰", "╯", "─", "│"},
 	ProgressFilled: "█",
 	ProgressEmpty:  "░",

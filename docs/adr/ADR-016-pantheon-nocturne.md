@@ -143,6 +143,14 @@ Two decisions above were reversed after seeing the result in a real terminal:
   lavender emphasis. `catppuccin` is now a real theme and the default; `nocturne`
   remains available, and `default` resolves to `catppuccin`.
 
+A third change followed the same evening, after the first real screenshot:
+
+- **The wordmark is art.** `PANTHEON` is set in box-drawing capitals (ANSI Shadow
+  shapes) with one style per row: lavender over mauve over pink. Two smaller forms
+  exist for narrower terminals and a plain ASCII alphabet for terminals without
+  UTF-8, at the same size. Letters are drawn, not typed: a spaced-caps wordmark reads
+  as a heading, not as an identity.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 
