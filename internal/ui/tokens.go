@@ -48,6 +48,8 @@ type Glyphs struct {
 	// ProgressFilled and ProgressEmpty draw a bar.
 	ProgressFilled string
 	ProgressEmpty  string
+	// Focus marks the row that has the keyboard.
+	Focus string
 	// Spark is the eight-level activity ramp, low to high.
 	Spark []string
 }
@@ -81,6 +83,7 @@ var UnicodeGlyphs = Glyphs{
 	Border:         BorderSet{"╭", "╮", "╰", "╯", "─", "│"},
 	ProgressFilled: "█",
 	ProgressEmpty:  "░",
+	Focus:          "▸",
 	Spark:          []string{"▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"},
 }
 
@@ -100,6 +103,7 @@ var ASCIIGlyphs = Glyphs{
 	Border:         BorderSet{"+", "+", "+", "+", "-", "|"},
 	ProgressFilled: "#",
 	ProgressEmpty:  "-",
+	Focus:          ">",
 	Spark:          []string{".", ":", "-", "=", "+", "*", "#", "@"},
 }
 

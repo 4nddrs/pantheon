@@ -593,8 +593,9 @@ func (t Theme) Welcome(g Glyphs, title, tagline, subtitle string, columns int) s
 	return strings.Join(lines, "\n")
 }
 
-// Progress is a segmented bar with its fraction spelled out. Completion changes the
-// colour and the text, never the colour alone.
+// Progress is the bar alone: the completed run in the success colour and the
+// remaining run faint, so the shape reads at 0% as clearly as at 100%. The caller
+// owns the count and its colour, because only it knows the verdict.
 func (t Theme) Progress(g Glyphs, done, total, width int) string {
 	if total <= 0 || width <= 0 {
 		return ""
@@ -607,13 +608,8 @@ func (t Theme) Progress(g Glyphs, done, total, width int) string {
 	}
 
 	filled := done * width / total
-	bar := strings.Repeat(g.ProgressFilled, filled) + strings.Repeat(g.ProgressEmpty, width-filled)
-
-	count := " " + itoa(done) + "/" + itoa(total)
-	if done == total {
-		return t.Success(bar) + t.Success(count)
-	}
-	return t.Primary(bar) + t.Faint(count)
+	return t.Success(strings.Repeat(g.ProgressFilled, filled)) +
+		t.Faint(strings.Repeat(g.ProgressEmpty, width-filled))
 }
 
 // chip renders text on a filled background. Nested styling is not allowed here:

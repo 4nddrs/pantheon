@@ -687,9 +687,16 @@ func (m *Model) viewStatus() string {
 	for _, hint := range m.hintPairs() {
 		right = append(right, ui.StatusSegment{Text: hint[0] + " " + hint[1], Tone: ui.StatusInfo})
 	}
-	// On a wide terminal the way out is worth a slot of its own; below that, ? is
-	// one keystroke away and the bar is better spent on the current screen.
-	if m.width >= 110 {
+	// On a wide terminal the way out is worth a slot of its own, unless the screen
+	// already offers it: two quit hints in one bar is one too many.
+	hasQuit := false
+	for _, hint := range m.hintPairs() {
+		if hint[0] == "q" {
+			hasQuit = true
+			break
+		}
+	}
+	if m.width >= 110 && !hasQuit {
 		right = append(right, ui.StatusSegment{Text: "q quit", Tone: ui.StatusInfo})
 	}
 	return m.theme.StatusBar(m.width, left, right)

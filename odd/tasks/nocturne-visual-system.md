@@ -134,3 +134,12 @@ attempts. Numbered tabs with `1`–`5` navigation.
 Declined as written: a streak (ADR-013 forbids one) and a staged progress bar (the
 manifest has no stages). The substitutes are real data: a seven-day histogram and
 tests passed over tests run.
+
+### Revision — polish pass on home
+
+The lower panes now size to their rows (one line of air above and below) instead of
+stretching to a fixed height. Each next-challenge row carries language, difficulty and
+estimate; the focused row gets a `▸` marker inside the filled band. The progress bar
+renders the completed run in the success colour and the remaining run faint, so 0%
+still reads as a bar, and the count, verdict and bar share the state colour. The
+sparkline dims empty days. The status bar no longer prints `q quit` twice.

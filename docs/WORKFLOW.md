@@ -105,7 +105,7 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
    ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
-   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      0/3 completed  ·  9 attempt(s) this week
+   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      0/3 completed  ·  10 attempts this week
    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  last 7 days
    ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
    ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
@@ -115,25 +115,25 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
    │ ◇ build-your-own-grep                                                                 GO   INTERMEDIATE   ~2H  │
    │ Implement the matching core of grep - literal and regular-expression search across lines, with                 │
    │ case-insensitive and inverted matching.                                                                        │
-   │ ░░░░░░░░░░░░░░ 0/10 tests  ·  failed  ·  30m ago                                                               │
+   │ ░░░░░░░░░░░░░░ 0/10 tests  ·  failed  ·  6m ago                                                                │
    │  enter  resume    t  spec    s  switch                                                                         │
    ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
    ╭─ UP NEXT ────────────────────────────────────────────╮  ╭─ RECENT ACTIVITY ────────────────────────────────────╮
-   │   build-your-own-shell  ADVANCED                     │  │ ✗ build-your-own-grep  failed · 0/10  30m ago        │
-   │   implement-a-hashmap  INTERMEDIATE                  │  │ ✗ build-your-own-grep  failed · 0/10  1h ago         │
+   │                                                      │  │                                                      │
+   │   build-your-own-shell           GO · ADVANCED · ~3H │  │ ✗ build-your-own-grep  failed · 0/10  6m ago         │
+   │   implement-a-hashmap     GO · INTERMEDIATE · ~1H30M │  │ ✗ build-your-own-grep  failed · 0/10  36m ago        │
+   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  1h ago         │
    │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
    │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
    │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  3h ago         │
-   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  3h ago         │
-   │                                                      │  │                                                      │
-   │                                                      │  │                                                      │
-   │                                                      │  │                                                      │
-   │                                                      │  │                                                      │
-   │                                                      │  │                                                      │
    ╰──────────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────╯
 
- NORMAL  HOME  3 CHALLENGES                                               1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT  Q QUIT
+
+
+
+
+ NORMAL  HOME  3 CHALLENGES                                                       1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT
 ```
 
 ### Explore

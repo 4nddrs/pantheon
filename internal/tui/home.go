@@ -24,7 +24,7 @@ func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 		m.moveNext(-1)
 		return nil
 	case matches(msg, m.keys.Open):
-		if m.nextCursor >= 0 {
+		if m.nextCursor >= 0 && m.gridVisible() {
 			entries := m.nextUp()
 			if m.nextCursor < len(entries) {
 				m.loading = true
@@ -78,6 +78,9 @@ func (m *Model) resume() tea.Cmd {
 // moveNext moves the selection through the next-challenges list. -1 means "no
 // selection": resume is the default action until the user starts browsing.
 func (m *Model) moveNext(delta int) {
+	if !m.gridVisible() {
+		return
+	}
 	entries := m.nextUp()
 	if len(entries) == 0 {
 		return
@@ -199,7 +202,11 @@ func (m *Model) progressLine() string {
 
 	line := fmt.Sprintf("%d/%d completed", completed, total)
 	if week := len(m.attemptsThisWeek()); week > 0 {
-		line += fmt.Sprintf("  %s  %d attempt(s) this week", m.glyphs.Dot, week)
+		noun := "attempts"
+		if week == 1 {
+			noun = "attempt"
+		}
+		line += fmt.Sprintf("  %s  %d %s this week", m.glyphs.Dot, week, noun)
 	}
 	return line
 }
@@ -235,14 +242,19 @@ func (m *Model) activityLine() string {
 		if peak > 0 {
 			level = (count * (len(g.Spark) - 1)) / peak
 		}
-		b.WriteString(g.Spark[level])
+		bar := g.Spark[level]
+		if count == 0 {
+			b.WriteString(theme.Faint(bar))
+			continue
+		}
+		b.WriteString(theme.Lavender(bar))
 	}
 
 	label := "last 7 days"
 	if peak == 0 {
 		label = "no attempts yet"
 	}
-	return theme.Lavender(b.String()) + theme.Faint("  "+label)
+	return b.String() + theme.Faint("  "+label)
 }
 
 // attemptsThisWeek returns the attempts from the last seven days.
@@ -303,8 +315,8 @@ func (m *Model) focusCard(width int) string {
 	return theme.Panel(g, title, strings.Join(lines, "\n"), width, ui.PanelFocused)
 }
 
-// attemptLine is the real progress of the workspace: counts and a bar, never a
-// stage the challenge does not declare.
+// attemptLine is the real progress of the workspace: the bar shows passed against
+// run, and the state colour carries the count, the verdict and the bar's filled run.
 func (m *Model) attemptLine(ws WorkspaceSummary) string {
 	theme, g := m.theme, m.glyphs
 	if ws.Last == nil {
@@ -312,21 +324,25 @@ func (m *Model) attemptLine(ws WorkspaceSummary) string {
 	}
 
 	attempt := ws.Last
-	verdict := theme.Success(verdictLabel(attempt.Verdict))
-	if attempt.Verdict != "pass" {
-		verdict = theme.Failure(verdictLabel(attempt.Verdict))
+	failed := attempt.Verdict != "pass"
+
+	state := theme.Success
+	if failed {
+		state = theme.Failure
 	}
 
-	progress := ""
+	var parts []string
 	if attempt.Passed != nil && attempt.Failed != nil {
-		passed, failed := *attempt.Passed, *attempt.Failed
-		total := passed + failed
+		passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
 		if total > 0 {
-			progress = theme.Progress(g, passed, total, 14) +
-				theme.Muted(" tests") + "  " + theme.Faint(g.Dot) + "  "
+			parts = append(parts, theme.Progress(g, passed, total, 14)+" "+
+				state(fmt.Sprintf("%d/%d tests", passed, total)))
 		}
 	}
-	return progress + verdict + theme.Faint("  "+g.Dot+"  "+humanAgo(attempt.StartedAt))
+	parts = append(parts, state(verdictLabel(attempt.Verdict)))
+	parts = append(parts, theme.Faint(humanAgo(attempt.StartedAt)))
+
+	return strings.Join(parts, theme.Faint("  "+g.Dot+"  "))
 }
 
 // titleAndBadges puts the accent title on the left and the badges on the right
@@ -418,63 +434,120 @@ func firstLanguage(languages []string) string {
 	return languages[0]
 }
 
+// gridVisible reports whether the lower panes are on screen. A selection that
+// cannot be seen must not capture Enter.
+func (m *Model) gridVisible() bool {
+	return m.catalog != nil && m.bodyLines()-16 >= 7
+}
+
 // homeGrid gives the lower half of the screen its content: what to build next and
-// what happened lately. It disappears when the body cannot hold it, because a pane
-// clipped to three rows is worse than no pane.
+// what happened lately. The panes hug their rows — one line of air above and below —
+// instead of stretching to an arbitrary height and filling the pane with nothing.
 func (m *Model) homeGrid(width int) string {
 	theme, g := m.theme, m.glyphs
 
-	height := m.bodyLines() - 16 // header, card and their separators
-	if height < 8 {
+	available := m.bodyLines() - 16 // header, card and their separators
+	if available < 7 {
 		return ""
 	}
 
 	if width < 90 {
-		half := height / 2
-		return ui.JoinVertical(
-			theme.PanelSize(g, "up next", m.nextUpContent(width-4, half-2), width, half,
-				ui.PanelDefault),
-			theme.PanelSize(g, "recent activity", m.activityContent(width-4), width, height-half,
-				ui.PanelDefault))
+		left := m.nextUpContent(width - 4)
+		leftHeight := ui.Clamp(lineCount(left)+4, 6, available)
+		blocks := []string{theme.PanelSize(g, "up next", padPane(left), width, leftHeight,
+			ui.PanelDefault)}
+
+		if remaining := available - leftHeight - 1; remaining >= 7 {
+			right := m.activityContent(width - 4)
+			blocks = append(blocks, theme.PanelSize(g, "recent activity", padPane(right),
+				width, ui.Clamp(lineCount(right)+4, 6, remaining), ui.PanelDefault))
+		}
+		return ui.JoinVertical(blocks...)
 	}
 
 	leftWidth := (width - 2) / 2
 	rightWidth := width - leftWidth - 2
 
-	left := theme.PanelSize(g, "up next", m.nextUpContent(leftWidth-4, height-2),
-		leftWidth, height, ui.PanelDefault)
-	right := theme.PanelSize(g, "recent activity", m.activityContent(rightWidth-4),
-		rightWidth, height, ui.PanelDefault)
+	leftContent := m.nextUpContent(leftWidth - 4)
+	rightContent := m.activityContent(rightWidth - 4)
+
+	height := ui.Clamp(maxInt(lineCount(leftContent), lineCount(rightContent))+4, 7, available)
+
+	left := theme.PanelSize(g, "up next", padPane(leftContent), leftWidth, height,
+		ui.PanelDefault)
+	right := theme.PanelSize(g, "recent activity", padPane(rightContent), rightWidth, height,
+		ui.PanelDefault)
 
 	return ui.JoinColumns(left, leftWidth, 2, right)
 }
 
-// nextUpContent is the list of challenges that are not already on the card.
-func (m *Model) nextUpContent(width, height int) string {
+// padPane gives a pane one blank line above and below its rows.
+func padPane(content string) string {
+	if content == "" {
+		return ""
+	}
+	return "\n" + content + "\n"
+}
+
+func lineCount(s string) int {
+	if s == "" {
+		return 0
+	}
+	return strings.Count(s, "\n") + 1
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+// nextUpContent is the list of challenges that are not already on the card. Each row
+// carries what the catalogue actually knows: language, difficulty and estimate.
+func (m *Model) nextUpContent(width int) string {
 	theme, g := m.theme, m.glyphs
 	entries := m.nextUp()
 	if len(entries) == 0 {
 		return theme.Faint("nothing else in the catalog yet")
 	}
 
-	visible := height - 1
-	if visible < 1 {
-		visible = 1
-	}
-
+	const limit = 8
 	var b strings.Builder
 	for i, entry := range entries {
-		if i >= visible {
+		if i >= limit {
 			break
 		}
 		focused := i == m.nextCursor
 
-		line := theme.Lavender(ui.Truncate(entry.ID, width-18, g.Ellipsis)) + "  " +
-			theme.Faint(strings.ToUpper(entry.Difficulty))
+		marker := "  "
 		if focused {
-			b.WriteString(theme.FillRow("  "+line, width))
+			marker = theme.Secondary(g.Focus) + " "
+		}
+
+		right := strings.Join([]string{
+			theme.Muted(strings.ToUpper(firstLanguage(entry.Languages))),
+			theme.Faint(strings.ToUpper(entry.Difficulty)),
+			theme.Faint("~" + strings.ToUpper(entry.DisplayTime())),
+		}, theme.Faint(" "+g.Dot+" "))
+
+		room := width - 2 - ui.VisibleWidth(right)
+		if room < 12 {
+			right = theme.Muted(strings.ToUpper(firstLanguage(entry.Languages)))
+			room = width - 2 - ui.VisibleWidth(right)
+		}
+		if room < 12 {
+			right = ""
+			room = width - 2
+		}
+
+		id := ui.Truncate(entry.ID, room, g.Ellipsis)
+		gap := ui.Clamp(width-2-len([]rune(id))-ui.VisibleWidth(right), 1, width)
+		line := marker + theme.Lavender(id) + strings.Repeat(" ", gap) + right
+		if focused {
+			b.WriteString(theme.FillRow(line, width))
 		} else {
-			b.WriteString("  " + line)
+			b.WriteString(line)
 		}
 		b.WriteString("\n")
 	}
@@ -499,14 +572,18 @@ func (m *Model) activityContent(width int) string {
 		summary := verdictLabel(attempt.Verdict)
 		if attempt.Verdict != "pass" {
 			marker = theme.Failure(g.Cross)
+			summary = theme.Failure(summary)
+		} else {
+			summary = theme.Success(summary)
 		}
 		if attempt.Passed != nil && attempt.Failed != nil {
-			summary = fmt.Sprintf("%s · %d/%d", summary, *attempt.Passed, *attempt.Passed+*attempt.Failed)
+			summary += theme.Faint(fmt.Sprintf(" · %d/%d", *attempt.Passed,
+				*attempt.Passed+*attempt.Failed))
 		}
 
 		challenge := ui.Truncate(attempt.Challenge, width-26, g.Ellipsis)
 		b.WriteString(marker + " " + theme.Muted(challenge) + "  " +
-			theme.Faint(summary) + "  " + theme.Faint(humanAgo(attempt.StartedAt)) + "\n")
+			summary + "  " + theme.Faint(humanAgo(attempt.StartedAt)) + "\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
