@@ -52,7 +52,9 @@ func (t Theme) Hints(g Glyphs, pairs ...[2]string) string {
 
 // Badge renders a short classification, e.g. a difficulty. Metadata is uppercase
 // and quiet: it labels the content without competing with it.
-func (t Theme) Badge(text string) string { return t.Faint(strings.ToUpper(text)) }
+func (t Theme) Badge(text string) string {
+	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.TextSecondary, false)
+}
 
 // SuccessLine is a confirmation, used sparingly.
 func (t Theme) SuccessLine(g Glyphs, text string) string {
@@ -639,3 +641,46 @@ func itoa(n int) string {
 	}
 	return string(digits)
 }
+
+// Key renders a keycap: one key with a small surface behind it. It is how every
+// action in the interface is drawn, so a shortcut reads as something you press
+// rather than a letter that happens to be coloured.
+func (t Theme) Key(key string) string {
+	return t.chip(" "+key+" ", t.palette.SurfaceElevated, t.palette.Secondary, true)
+}
+
+// Action is a keycap and its label: the smallest unit of interaction.
+func (t Theme) Action(key, label string) string {
+	return t.Key(key) + " " + t.Muted(label)
+}
+
+// CanFill reports whether surfaces can be painted. A terminal without colour, and
+// the terminal-native theme, get structure instead of fills.
+func (t Theme) CanFill() bool {
+	return t.Color && !t.Native && t.palette.SurfaceElevated != ""
+}
+
+// FillRow pads s to width and paints the elevated surface behind it, restoring the
+// fill after every nested reset so inner colour survives. It is what makes a
+// selected list row read as a row rather than as a line with a marker.
+func (t Theme) FillRow(s string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if !t.CanFill() {
+		return padVisible(s, width)
+	}
+
+	background := t.sequenceFor(t.palette.SurfaceElevated)
+	if background == "" {
+		return padVisible(s, width)
+	}
+
+	s = padVisible(Truncate(s, width, ""), width)
+	s = strings.ReplaceAll(s, "\x1b[0m", "\x1b[0m"+background)
+	return background + s + "\x1b[0m"
+}
+
+// VisibleWidth is the number of columns a rendered string occupies, ignoring
+// escape sequences. Callers that pad styled text need this instead of len().
+func VisibleWidth(s string) int { return visibleRunes(s) }

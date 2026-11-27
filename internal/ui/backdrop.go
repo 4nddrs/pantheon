@@ -51,7 +51,16 @@ func (t Theme) backgroundSequence() string {
 	if !t.Color || t.Native || t.palette.Background == "" {
 		return ""
 	}
-	color := t.Profile.termenv().Color(t.palette.Background)
+	return t.sequenceFor(t.palette.Background)
+}
+
+// sequenceFor converts a palette colour into a background SGR sequence for the
+// detected profile, so a 256-colour terminal never receives a 24-bit escape.
+func (t Theme) sequenceFor(hex string) string {
+	if !t.Color || hex == "" {
+		return ""
+	}
+	color := t.Profile.termenv().Color(hex)
 	if color == nil {
 		return ""
 	}

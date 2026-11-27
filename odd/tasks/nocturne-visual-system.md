@@ -98,3 +98,10 @@ three sizes (box-drawing at 71 columns, half blocks at 39, plain ASCII without
 UTF-8), each row one gradient band: lavender, mauve, pink. Verified at 100x32, 80x30,
 56x26, 44x20 and in ASCII mode; the bytes carry one escape per row, not per glyph, so
 the entrance does not stutter over SSH.
+
+### Revision — interaction as objects
+
+Shortcuts became keycaps (`ui.Key`, `ui.Action`), selection became a filled row
+(`ui.FillRow`, which restores the surface after every nested reset), and badges became
+pills. Without colour or on the terminal-native theme the same screens fall back to a
+chevron and plain text, so the layout does not depend on fills.

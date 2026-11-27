@@ -169,7 +169,8 @@ func (m *Model) viewExplore() string {
 	offset := m.scroll(m.cursor, len(m.filtered), visible)
 
 	var list strings.Builder
-	idWidth := ui.Clamp(width-30, 12, 34)
+	inner := width - 4 // the panel's border and padding
+	idWidth := ui.Clamp(inner-26, 12, 40)
 	for i := offset; i < offset+visible && i < len(m.filtered); i++ {
 		entry := m.filtered[i]
 		focused := i == m.cursor
@@ -178,10 +179,22 @@ func (m *Model) viewExplore() string {
 		tail := strings.ToUpper(entry.Difficulty) + "  " + strings.ToUpper(entry.DisplayTime()) +
 			"  " + strings.ToUpper(strings.Join(entry.Languages, ","))
 
-		if focused {
-			list.WriteString(theme.Cursor(true, g, theme.Accent(id)+"  "+theme.Muted(tail)))
-		} else {
-			list.WriteString(theme.Cursor(false, g, id+"  "+theme.Muted(tail)))
+		line := theme.Lavender(id) + "  " + theme.Muted(tail)
+		switch {
+		case theme.CanFill():
+			// A filled row is the selection; unfocused rows share the indent so the
+			// columns line up.
+			prefix := "  "
+			if focused {
+				list.WriteString(theme.FillRow(prefix+line, inner))
+				break
+			}
+			list.WriteString(prefix + line + strings.Repeat(" ",
+				ui.Clamp(inner-len([]rune(id))-len([]rune(tail))-2, 0, inner)))
+		case focused:
+			list.WriteString(theme.Cursor(true, g, line))
+		default:
+			list.WriteString(theme.Cursor(false, g, line))
 		}
 		list.WriteString("\n")
 	}

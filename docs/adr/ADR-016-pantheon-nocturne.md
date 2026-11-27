@@ -151,6 +151,11 @@ A third change followed the same evening, after the first real screenshot:
   UTF-8, at the same size. Letters are drawn, not typed: a spaced-caps wordmark reads
   as a heading, not as an identity.
 
+A fourth pass made the interaction vocabulary explicit: shortcuts are keycaps on a
+surface (` t open `), a selected row is a filled band in the list rather than a
+marker before the text, and classifications (category, difficulty) are pills. All
+three degrade: without fills they fall back to a chevron and plain uppercase text.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 

@@ -76,7 +76,9 @@ func (m *Model) viewDetail() string {
 	} else {
 		meta = append(meta, theme.Muted("not downloaded"))
 	}
-	blocks = append(blocks, strings.Join(meta, theme.Faint("  "+g.Dot+"  ")))
+	// Chips already carry their own padding; the separator stays tight so the row
+	// reads as pills, not as a ladder.
+	blocks = append(blocks, strings.Join(meta, theme.Faint(" "+g.Dot+" ")))
 
 	// Authors are part of the contract, not decoration: this screen is where the
 	// user decides to run someone else's code (ADR-014). Before the package is
@@ -142,7 +144,7 @@ func (m *Model) detailActions() string {
 
 	var b strings.Builder
 	for _, row := range rows {
-		b.WriteString(theme.Accent(row[0]) + "  " + theme.Muted(row[1]) + "\n")
+		b.WriteString(theme.Action(row[0], row[1]) + "\n")
 	}
 	if m.detail.WorkspacePath != "" {
 		b.WriteString("\n" + theme.Faint(m.detail.WorkspacePath))

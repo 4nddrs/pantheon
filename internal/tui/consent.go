@@ -76,8 +76,7 @@ func (m *Model) viewConsent() string {
 	row("docs", "docs/SECURITY.md")
 
 	b.WriteString("\n")
-	b.WriteString(theme.Secondary("y") + " " + theme.Muted("run it") +
-		theme.Faint("  "+g.Dot+"  ") + theme.Secondary("n") + " " + theme.Muted("cancel"))
+	b.WriteString(theme.Action("y", "run it") + "   " + theme.Action("n", "cancel"))
 
 	return theme.Panel(g, "before this runs", strings.TrimRight(b.String(), "\n"),
 		width, ui.PanelFocused)

@@ -61,7 +61,9 @@ Six screens, one frame, keyboard only.
 
 The interface is a full-screen terminal environment: the page is painted in the
 theme's own colour, violet structure and pink interaction frame the content, and a
-status bar names the mode, the section and the shortcuts that fit. The wordmark is
+status bar names the mode, the section and the shortcuts that fit. Every shortcut is
+drawn as a keycap, every selection is a filled row, and every classification is a
+pill — interaction is shown, not implied by a coloured letter. The wordmark is
 box-drawing art with a lavender-to-pink gradient, with a half-block form for narrow
 terminals and a plain ASCII alphabet when the terminal has no UTF-8; it draws itself
 once, in about 400ms, unless `PANTHEON_NO_ANIMATION` is set. Colour degrades

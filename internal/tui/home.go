@@ -177,10 +177,9 @@ func (m *Model) todayContent(width int, resuming bool) string {
 		lines = append(lines, theme.Muted(ui.Truncate(entry.Description, width, g.Ellipsis)))
 	}
 
-	actions := theme.Secondary("t") + " " + theme.Muted("open")
+	actions := theme.Action("t", "open")
 	if resuming {
-		actions += theme.Faint("   "+g.Dot+"   ") +
-			theme.Secondary("w") + " " + theme.Muted("resume")
+		actions += "   " + theme.Action("w", "resume")
 	}
 	lines = append(lines, actions)
 	return strings.Join(lines, "\n")
@@ -206,7 +205,7 @@ func (m *Model) resumeContent(latest WorkspaceSummary, width int) string {
 	}
 	lines = append(lines, state)
 
-	lines = append(lines, theme.Secondary("w")+" "+theme.Muted("resume"))
+	lines = append(lines, theme.Action("w", "resume"))
 	return strings.Join(lines, "\n")
 }
 

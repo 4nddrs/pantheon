@@ -54,8 +54,8 @@ func (m *Model) viewWorkspace() string {
 	}
 
 	var actions strings.Builder
-	actions.WriteString(theme.Accent("t") + "  " + theme.Muted("run the tests") + "\n")
-	actions.WriteString(theme.Accent("e") + "  " + theme.Muted("open your editor") + "\n")
+	actions.WriteString(theme.Action("t", "run the tests") + "\n")
+	actions.WriteString(theme.Action("e", "open your editor") + "\n")
 	blocks = append(blocks, strings.TrimRight(actions.String(), "\n"))
 
 	if ws.Completed() {
@@ -295,6 +295,7 @@ func (m *Model) viewHistory() string {
 
 	visible := ui.Clamp(m.bodyHeight()-8, 3, len(m.workspaces))
 	offset := m.scroll(m.cursor, len(m.workspaces), visible)
+	inner := width - 4 // the panel's border and padding
 
 	var list strings.Builder
 	for i := offset; i < offset+visible && i < len(m.workspaces); i++ {
@@ -302,13 +303,21 @@ func (m *Model) viewHistory() string {
 		focused := i == m.cursor
 
 		marker := m.stateLabel(ws.State)
-		title := ui.Truncate(ws.ChallengeID, width-24, g.Ellipsis)
-		line := ui.PadRight(title, ui.Clamp(width-24, 8, 40)) + "  " +
+		title := ui.Truncate(ws.ChallengeID, inner-22, g.Ellipsis)
+		line := ui.PadRight(title, ui.Clamp(inner-22, 8, 44)) + "  " +
 			theme.Muted(ws.ChallengeVersion+"  "+ws.Language) + "  " + marker
 
-		if focused {
+		switch {
+		case theme.CanFill():
+			if focused {
+				list.WriteString(theme.FillRow("  "+line, inner) + "\n")
+				break
+			}
+			list.WriteString("  " + line + strings.Repeat(" ",
+				ui.Clamp(inner-ui.VisibleWidth(line)-2, 0, inner)) + "\n")
+		case focused:
 			list.WriteString(theme.Cursor(true, g, line) + "\n")
-		} else {
+		default:
 			list.WriteString(theme.Cursor(false, g, line) + "\n")
 		}
 	}

@@ -87,6 +87,9 @@ the section and the shortcuts that fit. Panels are the only box, and the page it
 is painted in the theme's colour — with colour off, the page is left to the
 terminal.
 
+Interaction is drawn, not implied: every shortcut is a keycap on a surface, and the
+selected row in a list is a filled band rather than a marker in front of text.
+
 The default palette is Catppuccin Mocha; `theme:` switches to nocturne, frost, earth,
 mono or the terminal's own colours. The wordmark draws itself once, in about 270ms,
 unless `PANTHEON_NO_ANIMATION` is set. Colour degrades from true colour to 256, to 16,
@@ -114,7 +117,7 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
    ╭─ TODAY  2026-11-27 ────────────────────────────────────────────────────────────────────────╮
    │ build-your-own-grep                                                 INTERMEDIATE · 2H · GO │
    │ Implement the matching core of grep - literal and regular-expression search across lines,… │
-   │ t open   ·   w resume                                                                      │
+   │  t  open    w  resume                                                                      │
    ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -137,11 +140,32 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    category: any   difficulty: any   language: any   3 shown
 
-   ╭─ CHALLENGES ─────────────────────────────────────────────────────────────────────────────╮
-   │   › build-your-own-grep                 INTERMEDIATE  2H  GO                             │
-   │     build-your-own-shell                ADVANCED  3H  GO                                 │
-   │     implement-a-hashmap                 INTERMEDIATE  1H30M  GO                          │
-   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ CHALLENGES ───────────────────────────────────────────────────────────────────────────────╮
+   │   build-your-own-grep                       INTERMEDIATE  2H  GO                           │
+   │   build-your-own-shell                      ADVANCED  3H  GO                               │
+   │   implement-a-hashmap                       INTERMEDIATE  1H30M  GO                        │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  NORMAL  EXPLORE  3 RESULTS                                              / SEARCH  F FILTER  ? HELP
 ```
 
@@ -153,24 +177,32 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    Build your own grep  A pattern-matching engine, from the inside out
 
-   LOW-LEVEL  ·  INTERMEDIATE  ·  2h  ·  installed
+    LOW-LEVEL  ·  INTERMEDIATE  · 2h · installed
 
      author      Pantheon
 
    language  [go]
 
-   Implement the matching core of grep - literal and regular-expression search across lines,
-   with case-insensitive and inverted matching.
+   Implement the matching core of grep - literal and regular-expression search across lines, with
+   case-insensitive and inverted matching.
 
-   INSTRUCTIONS  ──────────────────────────────────────────────────────────────────────────────
+   INSTRUCTIONS  ────────────────────────────────────────────────────────────────────────────────
    `grep` is one of the oldest tools you use every day, and one of the most under-appreciated.
    Strip away the flags and it does one thing: **tell you which lines of a stream match a
    pattern**.
 
-   t  run the tests
-   e  open your editor
+    t  run the tests
+    e  open your editor
 
    /tmp/walk/data/workspaces/build-your-own-grep
+
+
+
+
+
+
+
+
  NORMAL  CHALLENGE  1.0.0                                                   S START  T TEST  ? HELP
 ```
 
@@ -192,8 +224,26 @@ text belongs on a reading surface, not in a preview.
 
      last run    never run
 
-   t  run the tests
-   e  open your editor
+    t  run the tests
+    e  open your editor
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  NORMAL  WORKSPACE  GO  ATTEMPTED                                          T TEST  E EDITOR  ? HELP
 ```
 
@@ -205,9 +255,32 @@ text belongs on a reading surface, not in a preview.
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    0 completed  ·  1 in progress
 
-   ╭─ WORKSPACES ─────────────────────────────────────────────────────────────────────────────╮
-   │   › build-your-own-grep                       1.0.0  go  attempted                       │
-   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ WORKSPACES ───────────────────────────────────────────────────────────────────────────────╮
+   │   build-your-own-grep                           1.0.0  go  attempted                       │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  NORMAL  HISTORY  1 WORKSPACE                                                    ENTER OPEN  ? HELP
 ```
 
@@ -248,18 +321,34 @@ terminal — or the same notice as a panel in the interface:
 ◇ PANTHEON  0.1.0                                                                           consent
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-   ╭─ BEFORE THIS RUNS ───────────────────────────────────────────────────────────────────────╮
-   │   challenge    build-your-own-grep                                                       │
-   │   version      1.0.0  go                                                                 │
-   │   author       Pantheon                                                                  │
-   │   code         the starter and the test suite will be built and run                      │
-   │   risk         This runs as you, on this machine: it can read your files, use your       │
-   │                network, and write where you can write. Pantheon limits time and output.  │
-   │                It is not a sandbox.                                                      │
-   │   docs         docs/SECURITY.md                                                          │
-   │                                                                                          │
-   │ y run it  ·  n cancel                                                                    │
-   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────╮
+   │   challenge    build-your-own-grep                                                         │
+   │   version      1.0.0  go                                                                   │
+   │   author       Pantheon                                                                    │
+   │   code         the starter and the test suite will be built and run                        │
+   │   risk         This runs as you, on this machine: it can read your files, use your         │
+   │                network, and write where you can write. Pantheon limits time and output. It │
+   │                is not a sandbox.                                                           │
+   │   docs         docs/SECURITY.md                                                            │
+   │                                                                                            │
+   │  y  run it    n  cancel                                                                    │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  NORMAL  CONSENT  GO  ATTEMPTED                                                     Y RUN  N CANCEL
 ```
 
@@ -320,6 +409,20 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
        ✗ challenge/TestSearchEmptyInput
        ✗ challenge/TestSearchHandlesLinesLongerThanAScannerBuffer
        ✗ challenge/TestSearchAppliesInvert
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  NORMAL  RESULTS  1.0.0                                                   D DETAIL  T RERUN  ? HELP
 ```
 
