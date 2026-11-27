@@ -50,9 +50,9 @@ func (t Theme) Hints(g Glyphs, pairs ...[2]string) string {
 	return strings.Join(parts, t.Faint("  "+g.Dot+"  "))
 }
 
-// Badge renders a short classification, e.g. a difficulty. It is text plus
-// colour, never a filled block: a filled block competes with the content.
-func (t Theme) Badge(text string) string { return t.Muted(text) }
+// Badge renders a short classification, e.g. a difficulty. Metadata is uppercase
+// and quiet: it labels the content without competing with it.
+func (t Theme) Badge(text string) string { return t.Faint(strings.ToUpper(text)) }
 
 // SuccessLine is a confirmation, used sparingly.
 func (t Theme) SuccessLine(g Glyphs, text string) string {
@@ -326,6 +326,7 @@ func (t Theme) Section(label string, width int, g Glyphs) string {
 	if label == "" {
 		return ""
 	}
+	label = strings.ToUpper(label)
 	labelWidth := len([]rune(label))
 	fill := width - labelWidth - 2
 	if fill < 2 {
@@ -357,4 +358,284 @@ func (t Theme) TwoColumn(left, right string, width int, g Glyphs) string {
 		return left + " " + right
 	}
 	return left + strings.Repeat(" ", gap) + right
+}
+
+// PanelTone selects a panel's border strength.
+type PanelTone int
+
+const (
+	// PanelDefault is a resting container.
+	PanelDefault PanelTone = iota
+	// PanelFocused is the region that currently has the user's attention.
+	PanelFocused
+	// PanelSubtle is a low-emphasis grouping.
+	PanelSubtle
+)
+
+// Panel draws a bordered region with an optional title set into the top border.
+// It is the only box in the interface, and the reason screens no longer draw
+// their own rules: structure comes from one component, so it cannot drift.
+func (t Theme) Panel(g Glyphs, title, content string, width int, tone PanelTone) string {
+	if width < 6 {
+		return content
+	}
+
+	borderColor := t.palette.Border
+	titleColor := t.palette.TextSecondary
+	switch tone {
+	case PanelFocused:
+		borderColor, titleColor = t.palette.BorderFocused, t.palette.Lavender
+	case PanelSubtle:
+		borderColor = t.palette.BorderSubtle
+	}
+
+	border := func(s string) string { return t.styled(s, borderColor) }
+	bs := g.Border
+	inner := width - 2
+	contentWidth := width - 4
+
+	var b strings.Builder
+
+	// Top border, with the title set into it: ╭─ TITLE ──────╮
+	if title != "" {
+		label := " " + strings.ToUpper(title) + " "
+		if visibleRunes(label) > inner-2 {
+			label = " " + strings.ToUpper(Truncate(title, inner-4, g.Ellipsis)) + " "
+		}
+		fill := inner - 1 - visibleRunes(label)
+		if fill < 0 {
+			fill = 0
+		}
+		b.WriteString(border(bs.TopLeft + bs.Horizontal))
+		b.WriteString(t.styled(label, titleColor))
+		b.WriteString(border(strings.Repeat(bs.Horizontal, fill)+bs.TopRight) + "\n")
+	} else {
+		b.WriteString(border(bs.TopLeft+strings.Repeat(bs.Horizontal, inner)+bs.TopRight) + "\n")
+	}
+
+	lines := strings.Split(strings.TrimRight(content, "\n"), "\n")
+	if strings.TrimSpace(content) == "" {
+		lines = []string{""}
+	}
+	for _, line := range lines {
+		b.WriteString(border(bs.Vertical))
+		b.WriteString(" " + padVisible(line, contentWidth) + " ")
+		b.WriteString(border(bs.Vertical) + "\n")
+	}
+
+	b.WriteString(border(bs.BottomLeft + strings.Repeat(bs.Horizontal, inner) + bs.BottomRight))
+	return b.String()
+}
+
+// Tab is one entry in the navigation bar.
+type Tab struct {
+	Label   string
+	Enabled bool
+}
+
+// TabBar renders the primary navigation. The active tab is filled and takes the
+// interaction colour; inactive tabs are quiet; a disabled tab says so by fading,
+// never by disappearing.
+func (t Theme) TabBar(tabs []Tab, active int) string {
+	parts := make([]string, 0, len(tabs))
+	for i, tab := range tabs {
+		label := " " + strings.ToUpper(tab.Label) + " "
+		switch {
+		case !tab.Enabled:
+			parts = append(parts, t.Disabled(label))
+		case i == active:
+			parts = append(parts, t.chip(label, t.palette.SurfaceElevated, t.palette.Secondary, true))
+		default:
+			parts = append(parts, t.Muted(label))
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// StatusTone selects a status-bar segment's colours.
+type StatusTone int
+
+const (
+	StatusMode StatusTone = iota
+	StatusSection
+	StatusInfo
+	StatusSuccess
+	StatusError
+)
+
+// StatusSegment is one piece of the status bar.
+type StatusSegment struct {
+	Text string
+	Tone StatusTone
+}
+
+// StatusBar renders the bottom bar: context on the left, shortcuts on the right,
+// and a filled surface between them. Segments that do not fit are dropped from the
+// right rather than clipped mid-word.
+func (t Theme) StatusBar(width int, left, right []StatusSegment) string {
+	if width <= 0 {
+		return ""
+	}
+
+	type piece struct {
+		text string
+		size int
+	}
+
+	render := func(seg StatusSegment) piece {
+		text := " " + strings.ToUpper(seg.Text) + " "
+		size := len([]rune(text))
+
+		switch seg.Tone {
+		case StatusMode:
+			return piece{t.chip(text, t.palette.Primary, t.palette.Background, true), size}
+		case StatusSection:
+			return piece{t.chip(text, t.palette.SurfaceElevated, t.palette.TextPrimary, true), size}
+		case StatusSuccess:
+			return piece{t.chip(text, t.palette.Surface, t.palette.Success, false), size}
+		case StatusError:
+			return piece{t.chip(text, t.palette.Surface, t.palette.Error, false), size}
+		default:
+			return piece{t.chip(text, t.palette.Surface, t.palette.TextSecondary, false), size}
+		}
+	}
+
+	leftPieces := make([]piece, 0, len(left))
+	used := 0
+	for _, seg := range left {
+		p := render(seg)
+		leftPieces = append(leftPieces, p)
+		used += p.size
+	}
+
+	rightPieces := make([]piece, 0, len(right))
+	for _, seg := range right {
+		p := render(seg)
+		rightPieces = append(rightPieces, p)
+		used += p.size
+	}
+	for len(rightPieces) > 0 && used >= width {
+		used -= rightPieces[len(rightPieces)-1].size
+		rightPieces = rightPieces[:len(rightPieces)-1]
+	}
+
+	var b strings.Builder
+	for _, p := range leftPieces {
+		b.WriteString(p.text)
+	}
+	if gap := width - used; gap > 0 {
+		b.WriteString(t.chip(strings.Repeat(" ", gap), t.palette.Surface, t.palette.TextSecondary, false))
+	}
+	for _, p := range rightPieces {
+		b.WriteString(p.text)
+	}
+	return b.String()
+}
+
+// Welcome is the landing banner: the mark, the wordmark, the promise, and one quiet
+// line of orientation. It is three lines on purpose; a splash belongs on the home
+// screen, not on every screen.
+//
+// columns reveals the wordmark letter by letter; pass -1 for the whole mark. The
+// symbol and the tagline are never withheld, because the entrance must not delay
+// information.
+func (t Theme) Welcome(g Glyphs, title, tagline, subtitle string, columns int) string {
+	wordmark := Wordmark(title)
+	letters := []rune(wordmark)
+	if columns >= 0 && columns < len(letters) {
+		letters = letters[:columns]
+	}
+	// The spaces between letters belong to the mark, so a partial reveal keeps its
+	// shape instead of collapsing.
+	spaced := string(letters) + strings.Repeat(" ", len([]rune(wordmark))-len(letters))
+
+	lines := []string{
+		t.Secondary(g.Logo) + "  " + t.Strong(spaced),
+	}
+	if strings.TrimSpace(tagline) != "" {
+		lines = append(lines, t.Faint(strings.ToUpper(tagline)))
+	}
+	if strings.TrimSpace(subtitle) != "" {
+		lines = append(lines, t.Muted(subtitle))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Progress is a segmented bar with its fraction spelled out. Completion changes the
+// colour and the text, never the colour alone.
+func (t Theme) Progress(g Glyphs, done, total, width int) string {
+	if total <= 0 || width <= 0 {
+		return ""
+	}
+	if done > total {
+		done = total
+	}
+	if done < 0 {
+		done = 0
+	}
+
+	filled := done * width / total
+	bar := strings.Repeat(g.ProgressFilled, filled) + strings.Repeat(g.ProgressEmpty, width-filled)
+
+	count := " " + itoa(done) + "/" + itoa(total)
+	if done == total {
+		return t.Success(bar) + t.Success(count)
+	}
+	return t.Primary(bar) + t.Faint(count)
+}
+
+// chip renders text on a filled background. Nested styling is not allowed here:
+// a reset inside would clear the fill, which is exactly the artefact this
+// component exists to avoid.
+func (t Theme) chip(text, background, foreground string, bold bool) string {
+	if t.renderer == nil {
+		return text
+	}
+	style := t.renderer.NewStyle()
+	if t.Native || background == "" {
+		// The terminal-native theme has no surface colours of its own; reverse video
+		// is the honest way to highlight without inventing one.
+		if bold {
+			style = style.Reverse(true).Bold(true)
+		}
+		if foreground != "" && !bold {
+			style = style.Foreground(lipgloss.Color(foreground))
+		}
+		return style.Render(text)
+	}
+	style = style.Background(lipgloss.Color(background))
+	if foreground != "" {
+		style = style.Foreground(lipgloss.Color(foreground))
+	}
+	if bold {
+		style = style.Bold(true)
+	}
+	if !t.Color {
+		return text
+	}
+	return style.Render(text)
+}
+
+// padVisible pads s to width visible columns, truncating when it is wider.
+func padVisible(s string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	s = Truncate(s, width, "")
+	if pad := width - visibleRunes(s); pad > 0 {
+		return s + strings.Repeat(" ", pad)
+	}
+	return s
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	digits := make([]byte, 0, 4)
+	for n > 0 {
+		digits = append([]byte{byte('0' + n%10)}, digits...)
+		n /= 10
+	}
+	return string(digits)
 }

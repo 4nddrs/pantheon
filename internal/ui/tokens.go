@@ -38,52 +38,71 @@ type Glyphs struct {
 	Bullet   string
 	// Bar is the card gutter: one column that runs down the left of a block.
 	Bar string
-	// Banner is the block-letter masthead, one string per row, or nil when the
-	// terminal gets the typeset fallback instead.
-	Banner []string
+	// Logo is the compact brand symbol.
+	Logo string
+	// Border draws panels: one set for Unicode, one for ASCII.
+	Border BorderSet
+	// ProgressFilled and ProgressEmpty draw a bar.
+	ProgressFilled string
+	ProgressEmpty  string
+}
+
+// BorderSet is the character set for panels. The ASCII set is deliberately the
+// classic +-| box: a terminal without UTF-8 gets clean structure, not approximations.
+type BorderSet struct {
+	TopLeft     string
+	TopRight    string
+	BottomLeft  string
+	BottomRight string
+	Horizontal  string
+	Vertical    string
 }
 
 // UnicodeGlyphs is the default set. The masthead is block art: it exists only in
 // this set, because half-blocks rendered as '?' look worse than no banner.
 var UnicodeGlyphs = Glyphs{
-	Check:    "✓",
-	Cross:    "✗",
-	Dot:      "·",
-	Arrow:    "→",
-	Chevron:  "›",
-	Ellipsis: "…",
-	Rule:     "─",
-	Star:     "★",
-	Bullet:   "•",
-	Bar:      "▎",
-	Banner: []string{
-		"█▀▀▄ ▄▀▀▄ █▄ █ ▀█▀  █ █  █▀▀  ▄▀▄  █▄ █",
-		"█▀▀  █▀▀█ █ ▀█  █   █▀█  █▀▀  █ █  █ ▀█",
-		"▀    ▀  ▀ ▀  ▀  ▀   ▀ ▀  ▀▀▀   ▀   ▀  ▀",
-	},
+	Check:          "✓",
+	Cross:          "✗",
+	Dot:            "·",
+	Arrow:          "→",
+	Chevron:        "›",
+	Ellipsis:       "…",
+	Rule:           "─",
+	Star:           "★",
+	Bullet:         "•",
+	Bar:            "▎",
+	Logo:           "◇",
+	Border:         BorderSet{"╭", "╮", "╰", "╯", "─", "│"},
+	ProgressFilled: "█",
+	ProgressEmpty:  "░",
 }
 
 // ASCIIGlyphs is the fallback for terminals without UTF-8.
 var ASCIIGlyphs = Glyphs{
-	Check:    "ok",
-	Cross:    "X",
-	Dot:      ".",
-	Arrow:    "->",
-	Chevron:  ">",
-	Ellipsis: "...",
-	Rule:     "-",
-	Star:     "*",
-	Bullet:   "*",
-	Bar:      "|",
+	Check:          "ok",
+	Cross:          "X",
+	Dot:            ".",
+	Arrow:          "->",
+	Chevron:        ">",
+	Ellipsis:       "...",
+	Rule:           "-",
+	Star:           "*",
+	Bullet:         "*",
+	Bar:            "|",
+	Logo:           "*",
+	Border:         BorderSet{"+", "+", "+", "+", "-", "|"},
+	ProgressFilled: "#",
+	ProgressEmpty:  "-",
 }
 
-// BannerWidth is the visible width of the masthead, or zero when the set has none.
-func (g Glyphs) BannerWidth() int {
-	if len(g.Banner) == 0 {
-		return 0
-	}
-	return len([]rune(g.Banner[0]))
+// Wordmark is the product name set for the banner: spaced capitals, because the
+// mark is type, not art. It is plain text so every terminal can draw it.
+func Wordmark(title string) string {
+	return strings.Join(strings.Split(strings.ToUpper(title), ""), " ")
 }
+
+// WordmarkWidth is the visible width of Wordmark(title).
+func WordmarkWidth(title string) int { return len([]rune(Wordmark(title))) }
 
 // ResolveGlyphs picks a set from the environment.
 //

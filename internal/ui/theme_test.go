@@ -64,8 +64,8 @@ func TestThemeWithColorEmitsEscapeSequences(t *testing.T) {
 
 func TestUnknownThemeFallsBackAndSaysSo(t *testing.T) {
 	theme := NewTheme("solarized-something", false)
-	if theme.Name != "default" {
-		t.Errorf("name = %q, want default", theme.Name)
+	if theme.Name != "nocturne" {
+		t.Errorf("name = %q, want nocturne", theme.Name)
 	}
 	if !theme.Fallback {
 		t.Error("an unknown theme must be reported as a fallback rather than silently substituted")
@@ -81,5 +81,64 @@ func TestKnownThemesDoNotReportFallback(t *testing.T) {
 		if theme.Name != name {
 			t.Errorf("name = %q, want %q", theme.Name, name)
 		}
+	}
+}
+
+// TestAliasesKeepOldConfigurationsWorking: themes are content, not contract, so a
+// configuration written against an earlier name must still load.
+func TestAliasesKeepOldConfigurationsWorking(t *testing.T) {
+	aliases := map[string]string{
+		"default":    "nocturne",
+		"nord":       "frost",
+		"catppuccin": "nocturne",
+		"gruvbox":    "earth",
+	}
+	for name, want := range aliases {
+		theme := NewTheme(name, false)
+		if theme.Name != want {
+			t.Errorf("%q resolved to %q, want %q", name, theme.Name, want)
+		}
+		if theme.Fallback {
+			t.Errorf("%q is an alias, not an unknown theme", name)
+		}
+	}
+}
+
+// TestProfileDetection covers the capability ladder in the order terminals
+// actually advertise it.
+func TestProfileDetection(t *testing.T) {
+	cases := []struct {
+		name  string
+		env   map[string]string
+		isTTY bool
+		want  Profile
+	}{
+		{"pipe has no colour", nil, false, ProfileAscii},
+		{"NO_COLOR wins", map[string]string{"NO_COLOR": "1"}, true, ProfileAscii},
+		{"true colour announced", map[string]string{"COLORTERM": "truecolor", "TERM": "xterm-256color"}, true, ProfileTrueColor},
+		{"256 colours", map[string]string{"TERM": "screen-256color"}, true, ProfileANSI256},
+		{"16 colours", map[string]string{"TERM": "xterm-color"}, true, ProfileANSI16},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := DetectProfile(env(c.env), c.isTTY); got != c.want {
+				t.Errorf("DetectProfile = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// TestASCIIDoesNotPaintSurfaces: the terminal-native and no-colour paths must not
+// emit background escapes that fight the user's scheme.
+func TestASCIIDoesNotPaintSurfaces(t *testing.T) {
+	theme := NewThemeProfile("nocturne", ProfileAscii)
+	bar := theme.StatusBar(40,
+		[]StatusSegment{{Text: "normal", Tone: StatusMode}},
+		[]StatusSegment{{Text: "? help", Tone: StatusInfo}})
+	if strings.Contains(bar, "[") {
+		t.Errorf("an ASCII status bar emitted escapes: %q", bar)
+	}
+	if !strings.Contains(bar, "NORMAL") || !strings.Contains(bar, "? HELP") {
+		t.Errorf("status bar lost its content: %q", bar)
 	}
 }
