@@ -482,7 +482,7 @@ func (m *Model) View() string {
 	}
 	chrome += m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n"
 
-	bodyLines := strings.Split(indentBlock(fitLines(body, available), 3), "\n")
+	bodyLines := strings.Split(indentBlock(fitLines(body, available), m.marginX()), "\n")
 	for len(bodyLines) < available {
 		bodyLines = append(bodyLines, "")
 	}
@@ -524,7 +524,7 @@ func (m *Model) viewTabs() string {
 	if m.width < 72 {
 		return ""
 	}
-	return indentBlock(m.theme.TabBar(navTabs(), m.activeTab()), 3)
+	return indentBlock(m.theme.TabBar(navTabs(), m.activeTab()), m.marginX())
 }
 
 func (m *Model) viewHeader() string {
@@ -695,10 +695,19 @@ func (m *Model) viewStatus() string {
 	return m.theme.StatusBar(m.width, left, right)
 }
 
-// contentWidth is the column budget: the whole terminal, less the frame's margin.
-// A full-screen environment uses the screen; prose is wrapped by the component
-// that draws it, not by an arbitrary page width.
-func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 400) }
+// contentWidth is the page: the terminal less its margin, capped at 120 columns.
+// Beyond that the page is centred, because a paragraph stretched across 200
+// columns is unreadable and a card pinned to the left edge looks abandoned.
+func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 120) }
+
+// marginX is the left gutter that centres the page on a wide terminal.
+func (m *Model) marginX() int {
+	margin := (m.width - m.contentWidth()) / 2
+	if margin < 3 {
+		margin = 3
+	}
+	return margin
+}
 
 // bodyLines is the row budget between the rule and the status bar. Screens that
 // draw panes size them from this, so the layout fills the terminal at any height.
