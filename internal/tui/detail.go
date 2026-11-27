@@ -150,16 +150,38 @@ func (m *Model) detailActions() string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// roflatten collapses a Markdown body to its first meaningful lines. Full
-// rendering with Glamour belongs on a dedicated reading surface, not a preview.
+// roflatten collapses a Markdown body to its first prose paragraph. Full rendering
+// with Glamour belongs on a dedicated reading surface, not a preview — and a
+// preview that drags in table pipes and code fences reads worse than no preview.
 func roflatten(markdown string) string {
-	lines := strings.Split(markdown, "\n")
-	out := make([]string, 0, len(lines))
-	for _, line := range lines {
+	var out []string
+	inFence := false
+
+	for _, line := range strings.Split(markdown, "\n") {
 		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+
+		switch {
+		case strings.HasPrefix(trimmed, "```"):
+			inFence = !inFence
+			continue
+		case inFence:
+			continue
+		case trimmed == "":
+			// A blank line ends the first paragraph; keep collecting only until
+			// the preview has something to show.
+			if len(out) > 0 {
+				return strings.Join(out, " ")
+			}
+			continue
+		case strings.HasPrefix(trimmed, "#"),
+			strings.HasPrefix(trimmed, "|"),
+			strings.HasPrefix(trimmed, "---"):
+			if len(out) > 0 {
+				return strings.Join(out, " ")
+			}
 			continue
 		}
+
 		out = append(out, trimmed)
 	}
 	return strings.Join(out, " ")
