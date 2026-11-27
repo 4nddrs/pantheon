@@ -153,7 +153,7 @@ higher one, and no layer imports `cli`.
 | D1 | `internal/challenge` imports nothing from `runner`, `store`, `catalog`, `workspace` | The specification must stay a pure data contract. If the spec knows about runners, it can never be implemented by a third party. |
 | D2 | Only `internal/runner/exec` may import `os/exec` | One auditable place for timeouts, limits, and environment control. Enforced by a CI lint check. |
 | D3 | `internal/cli` never executes processes directly | CLI verbs describe intent; the runner owns execution. |
-| D4 | `internal/tui` is imported only by `cli` | A non-interactive verb (`test`, `submit`, `history`) must never pull in the TUI. |
+| D4 | `internal/tui` is imported only by `cli` | A non-interactive verb (`test`, `history`, `sync`) must never pull in the TUI. |
 | D5 | `internal/store` never stores user source code | The database references workspaces by path; the filesystem owns content. |
 | D6 | No package except `cli` and `tui` writes to stdout/stderr | Testability and pipe-safe output. |
 | D7 | `internal/package` performs all archive extraction | Extraction is the highest-risk parsing surface; centralizing it makes review tractable. |
@@ -380,7 +380,7 @@ The last row is the honest gap. See [ADR-008](adr/ADR-008-execution-security-mod
 | Stronger isolation | Implement `exec.Isolation` backend | **High** if `os/exec` leaks outside `exec` (rule D2) |
 | New challenge source | `catalog.Source` interface (local dir, HTTPS, future git) | Medium — keep the fetch step behind one interface |
 | New challenge spec version | Per-manifest `spec_version` filter | Low — parse, then gate |
-| Remote evaluation | `submit` boundary already isolates "grader" from "tester" | Low if kept |
+| Remote evaluation | The runner boundary isolates "grade" from "test"; a future `submit` would call it | Low if kept |
 
 Explicitly **not** designed now: accounts, profiles, remote evaluation, community ratings. Each would add a backend the brief forbids without a requirement.
 

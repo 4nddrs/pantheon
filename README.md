@@ -138,6 +138,7 @@ not a sandbox.
 
 | Document | Purpose |
 | --- | --- |
+| [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | What using it actually looks like, captured from a real terminal |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, package layout, dependency rules, data flow |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Milestones and acceptance criteria |
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Building, testing, isolated installations |
@@ -149,3 +150,9 @@ not a sandbox.
 Challenge content lives in a separate repository, **[pantheon-challenges](../pantheon-challenges)**.
 It has no compile-time relationship with this one, and the two version
 independently.
+
+## License
+
+MIT, in [`LICENSE`](LICENSE). The challenge content in `pantheon-challenges` is MIT
+as well, matching what every challenge manifest already declares. Both decisions are
+recorded in [ADR-015](docs/adr/ADR-015-repository-identity.md).

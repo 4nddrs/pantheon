@@ -8,6 +8,10 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 
 ## UD-01 — Go module path and hosting
 
+**Status: resolved** — [ADR-015](adr/ADR-015-repository-identity.md): the path stays
+`github.com/4nddrs/pantheon` for v1, and is revisited only before a tag or a first
+third-party import.
+
 **Blocks:** M0 (`go.mod` cannot be written honestly without it).
 
 **Question.** What is the canonical import path, and where does each repository live?
@@ -40,7 +44,14 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 
 ## UD-03 — What does `submit` mean without a backend?
 
-**Blocks:** M8. **This is the most important product decision still open.**
+**Status: resolved as option D** — there is no `submit` verb. `pantheon test` records
+the attempt, and a clean pass moves the workspace to `completed`; `pantheon history`
+is the record. The boundary between "trying" and "finished" lives in the recorded
+state, not in a second verb that would run the same suite under a different label. If
+a deliberate "I'm done" moment is ever wanted, option A is additive: a verb that runs
+the same suite and marks completion explicitly, with no change to what is stored now.
+
+**Blocks:** M8. **This was the most important product decision still open.**
 
 **Question.** Given no server, no account, and no leaderboard, does `submit` differ from `test`?
 
@@ -95,6 +106,10 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 
 ## UD-07 — License
 
+**Status: resolved** — [ADR-015](adr/ADR-015-repository-identity.md): MIT for the code
+and for the challenge content, matching the manifests that already declare it. Both
+repositories carry `LICENSE`.
+
 **Blocks:** any public release, and the content repository's per-challenge `license` field (which references it).
 
 **Question.** Code license and content license, chosen separately. Code and challenge content almost always want different licenses — content often wants prose/data terms, not a software license.
@@ -139,8 +154,12 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 
 ## UD-11 — How a challenge is executed and judged
 
-**Blocks:** Phase 04 (runner implementation). **This is the most important open
-technical decision of the next phase.**
+**Status: resolved** — [ADR-011](adr/ADR-011-challenge-execution-model.md): both the
+suite and the script model are supported, and the manifest declares which one a
+challenge uses. Recorded here so the reasoning below is not reopened by accident.
+
+**Blocks:** Phase 04 (runner implementation). **This was the most important open
+technical decision of that phase.**
 
 **Question.** Does Core judge a challenge by running the author's test suite
 against the user's code, or by executing the user's program as a black box and

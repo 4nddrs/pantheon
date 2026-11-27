@@ -17,7 +17,7 @@ Each milestone is independently shippable and independently testable. No milesto
 | M5 | First complete loop | `explore`, `start`, `test` (plain text) |
 | M6 | Breadth | C, Python, Rust, JavaScript runners |
 | M7 | Identity | TUI browser + theme system |
-| M8 | Progress | `submit`, `history` |
+| M8 | Progress | attempts, completion state, `history` |
 | M9 | Delivery | `sync`, consent flow, GoReleaser |
 
 ---
@@ -190,21 +190,22 @@ Output is pipe-safe, degrades without color, and respects `NO_COLOR`.
 
 ---
 
-## M8 — Progress: `submit` and `history`
+## M8 — Progress: attempts, completion, and `history`
 
-**Scope.** Record attempts; define `submit`; render history.
+**Scope.** Record attempts; move progress on a clean pass; render history.
 
-**Packages.** `internal/cli` additions, `internal/store` queries.
+**Packages.** `internal/app` (progress rules), `internal/cli/history.go`, `internal/store` queries.
 
-**Expected behaviour.** `test` records an attempt. `submit` runs the full suite and **marks the challenge complete only on a clean pass**, recording a completion event. `history` lists attempts and completions with honest "unknown" counts where detail was unavailable.
+**Expected behaviour.** `test` records an attempt, failures included. A clean pass moves the workspace to `completed`; anything else leaves it `attempted`. `history` lists workspaces with their state and recent sessions, with honest "unknown" counts where detail was unavailable.
 
-**Dependencies.** M5, and the UD-03 answer on what `submit` means without a backend.
+**Dependencies.** M5. UD-03 was resolved as option D: there is no `submit` verb, so the
+state transition lives in `test` (see `OPEN-DECISIONS.md`).
 
-**Tests.** Attempts are recorded on failure; `submit` refuses to mark complete on a partial pass; `history` renders `unknown` for null counts; timezone handling in timestamps.
+**Tests.** Attempts are recorded on failure; a partial pass does not mark complete; `history` renders `unknown` for null counts; timezone handling in timestamps.
 
 **Acceptance.** The local record is sufficient to answer "what did I do last month" offline, with no account.
 
-**Risks.** Blocked on a product decision (UD-03). Do not build a fake remote submit.
+**Risks.** A second verb that only re-runs the suite would be ceremony. If an explicit "I'm done" moment is ever wanted, add it as an additive command rather than a remote submit.
 
 ---
 
