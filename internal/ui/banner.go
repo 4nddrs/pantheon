@@ -164,3 +164,12 @@ func (t Theme) Banner(rows []string, columns int) string {
 	}
 	return strings.Join(styled, "\n")
 }
+
+// CompactArt is the small wordmark: half blocks, or the plain alphabet when the
+// terminal has no UTF-8. Callers use it when height, not width, is the constraint.
+func CompactArt(unicode bool) []string {
+	if unicode {
+		return compactWordmark
+	}
+	return asciiWordmark
+}

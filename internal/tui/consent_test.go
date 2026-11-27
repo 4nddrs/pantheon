@@ -60,8 +60,8 @@ func TestConsentOverlayNamesTheCodeAndTheRisk(t *testing.T) {
 			t.Errorf("consent prompt missing %q:\n%s", want, view)
 		}
 	}
-	if !strings.Contains(model.crumb(), "consent") {
-		t.Errorf("breadcrumb = %q, want consent", model.crumb())
+	if !strings.Contains(model.footerLine(), "run") {
+		t.Errorf("the footer should offer the consent keys, got %q", model.footerLine())
 	}
 
 	// Nothing ran while the question is open.

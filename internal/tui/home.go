@@ -141,11 +141,19 @@ func (m *Model) nextUp() []catalog.Entry {
 	return out
 }
 
-// viewHome is deliberately quiet: the mark, a greeting, one challenge in focus,
-// the others in a compact list, and one line of recent activity. No boxes, no
-// dashboard, no counters competing with the work.
+// lineCount is how many rows a block occupies.
+func lineCount(s string) int {
+	if s == "" {
+		return 0
+	}
+	return strings.Count(s, "\n") + 1
+}
+
+// viewHome is the landing page: the mark, the challenge in focus as the one
+// accented box, and two quiet boxes underneath. Everything else lives in the other
+// views; this page is for starting to build.
 func (m *Model) viewHome() string {
-	theme, width := m.theme, m.contentWidth()
+	width := m.contentWidth()
 
 	if m.catalogErr != nil || m.catalog == nil {
 		return m.homeWithoutCatalog()
@@ -153,17 +161,192 @@ func (m *Model) viewHome() string {
 
 	var blocks []string
 	blocks = append(blocks, m.banner(width))
-	blocks = append(blocks, theme.Muted(m.greeting()))
-	blocks = append(blocks, m.activeChallenge(width))
+	blocks = append(blocks, m.theme.Muted(m.greeting()))
+	blocks = append(blocks, m.focusBox(width))
 
-	if list := m.challengeList(width); list != "" {
-		blocks = append(blocks, list)
-	}
-	if recent := m.recentLine(); recent != "" {
-		blocks = append(blocks, recent)
+	// The lower row needs room; on a short terminal the focus box is the page.
+	if m.bodyLines() >= 22 {
+		blocks = append(blocks, m.lowerRow(width))
 	}
 
 	return ui.JoinVertical(blocks...)
+}
+
+// focusBox is the challenge in progress, or today's suggestion when there is no
+// workspace yet. Accent border, title in the border, one line of description, and
+// the progress with its single action.
+func (m *Model) focusBox(width int) string {
+	theme, g := m.theme, m.glyphs
+	inner := width - 6 // the panel's borders and its two-column padding
+
+	latest, resuming := m.resumeCandidate()
+	target := m.today
+	if resuming {
+		target = nil
+	}
+
+	title := "ready to build"
+	name := ""
+	meta := ""
+	description := ""
+	progress := ""
+	action := theme.Action("enter", "start building")
+
+	switch {
+	case resuming:
+		title = "continue building"
+		name = latest.ChallengeID
+		meta = m.metaLine(latest.Language, m.difficultyOf(latest.ChallengeID),
+			m.timeOf(latest.ChallengeID))
+		description = ""
+		if entry := m.entryOf(latest.ChallengeID); entry != nil {
+			description = entry.Description
+		}
+		progress = m.attemptLine(latest)
+		action = theme.Action("enter", "resume")
+	case target != nil:
+		name = target.ID
+		meta = m.metaLine(firstLanguage(target.Languages), target.Difficulty,
+			target.DisplayTime())
+		description = target.Description
+		progress = theme.Faint("not started")
+	default:
+		return ""
+	}
+
+	if g.Unicode {
+		name = g.Logo + " " + name
+	}
+
+	lines := []string{
+		"",
+		m.twoColumn(theme.Lavender(name), meta, inner),
+		theme.Muted(ui.Truncate(description, inner, g.Ellipsis)),
+	}
+
+	// The action sits on the progress line when it fits; otherwise it gets its own,
+	// because the primary action must never be the thing that disappears.
+	if ui.VisibleWidth(progress)+1+ui.VisibleWidth(action) <= inner {
+		lines = append(lines, m.twoColumn(progress, action, inner))
+	} else {
+		lines = append(lines, progress, "", action)
+	}
+	lines = append(lines, "", "")
+	return theme.Panel(g, title, strings.Join(lines, "\n"), width, ui.PanelFocused)
+}
+
+// lowerRow is the two compact boxes: what else to build, and what happened lately.
+func (m *Model) lowerRow(width int) string {
+	theme, g := m.theme, m.glyphs
+
+	if width < 56 {
+		return ui.JoinVertical(
+			m.challengesBox(width),
+			m.recentBox(width))
+	}
+
+	leftWidth := (width - 2) / 2
+	rightWidth := width - leftWidth - 2
+
+	leftRows := m.homeChallengeRows(leftWidth - 6)
+	rightRows := m.recentRows(rightWidth - 6)
+	height := maxInt(lineCount(leftRows), lineCount(rightRows)) + 4
+
+	return ui.JoinColumns(
+		theme.PanelSize(g, "more challenges", "\n"+leftRows+"\n", leftWidth, height,
+			ui.PanelSubtle),
+		leftWidth, 2,
+		theme.PanelSize(g, "recent", "\n"+rightRows+"\n", rightWidth, height,
+			ui.PanelSubtle))
+}
+
+func (m *Model) challengesBox(width int) string {
+	theme, g := m.theme, m.glyphs
+	rows := m.homeChallengeRows(width - 6)
+	return theme.PanelSize(g, "more challenges", "\n"+rows+"\n", width,
+		lineCount(rows)+4, ui.PanelSubtle)
+}
+
+func (m *Model) recentBox(width int) string {
+	theme, g := m.theme, m.glyphs
+	rows := m.recentRows(width - 6)
+	return theme.PanelSize(g, "recent", "\n"+rows+"\n", width, lineCount(rows)+4,
+		ui.PanelSubtle)
+}
+
+// challengeRows is the compact list of other challenges.
+func (m *Model) homeChallengeRows(width int) string {
+	theme, g := m.theme, m.glyphs
+	entries := m.nextUp()
+	if len(entries) == 0 {
+		return theme.Faint("nothing else in the catalog yet")
+	}
+
+	const limit = 4
+	var b strings.Builder
+	for i, entry := range entries {
+		if i >= limit {
+			break
+		}
+		focused := i == m.nextCursor
+
+		marker := "  "
+		if focused {
+			marker = theme.Secondary(g.Focus) + " "
+		}
+
+		right := strings.Join([]string{
+			theme.Muted(strings.ToUpper(firstLanguage(entry.Languages))),
+			theme.Faint("~" + strings.ToUpper(entry.DisplayTime())),
+		}, theme.Faint(" "+g.Dot+" "))
+
+		// Marker (2) + name + one space + metadata must fit exactly, or the row
+		// wraps and takes the box border with it.
+		room := ui.Clamp(width-3-ui.VisibleWidth(right), 8, width)
+		name := ui.Truncate(entry.ID, room, g.Ellipsis)
+		gap := ui.Clamp(width-2-len([]rune(name))-ui.VisibleWidth(right), 1, width)
+
+		line := marker + theme.Lavender(name) + strings.Repeat(" ", gap) + right
+		if focused {
+			b.WriteString(theme.FillRow(line, width))
+		} else {
+			b.WriteString(line)
+		}
+		b.WriteString("\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// recentRows is two or three lines of what happened lately.
+func (m *Model) recentRows(width int) string {
+	theme := m.theme
+	if len(m.attempts) == 0 {
+		return theme.Faint("nothing yet")
+	}
+
+	var b strings.Builder
+	for i, attempt := range m.attempts {
+		if i >= 3 {
+			break
+		}
+		text := "tests ran"
+		if attempt.Passed != nil && attempt.Failed != nil {
+			text = fmt.Sprintf("tests ran %d/%d", *attempt.Passed,
+				*attempt.Passed+*attempt.Failed)
+		}
+		b.WriteString(m.twoColumn(theme.Muted(text), theme.Faint(humanAgo(attempt.StartedAt)),
+			width) + "\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// twoColumn aligns a right edge inside a width, on plain text.
+func (m *Model) twoColumn(left, right string, width int) string {
+	gap := width - ui.VisibleWidth(left) - ui.VisibleWidth(right)
+	if gap < 1 {
+		return left
+	}
+	return left + strings.Repeat(" ", gap) + right
 }
 
 // banner is the landing mark: the largest wordmark the width can hold, revealed
@@ -174,7 +357,7 @@ func (m *Model) banner(width int) string {
 		columns = m.reveal
 	}
 
-	if art := ui.BannerArt(width, m.glyphs.Unicode); art != nil {
+	if art := m.bannerRows(width); art != nil {
 		return m.theme.Banner(art, columns) + "\n" +
 			m.theme.Secondary(m.glyphs.Logo) + "  " +
 			m.theme.Faint("CODE FOR THE LOVE OF IT.")
@@ -183,9 +366,20 @@ func (m *Model) banner(width int) string {
 	return m.theme.Welcome(m.glyphs, "pantheon", "code for the love of it.", "", columns)
 }
 
+// bannerRows picks the mark by height as well as width: a short window gets the
+// compact form, so the boxes underneath still close.
+func (m *Model) bannerRows(width int) []string {
+	if m.bodyLines() < 25 {
+		if art := ui.CompactArt(m.glyphs.Unicode); art != nil && ui.ArtWidth(art) <= width {
+			return art
+		}
+	}
+	return ui.BannerArt(width, m.glyphs.Unicode)
+}
+
 // bannerWidth is the visible width of the landing mark at this width.
 func (m *Model) bannerWidth(width int) int {
-	if art := ui.BannerArt(width, m.glyphs.Unicode); art != nil {
+	if art := m.bannerRows(width); art != nil {
 		return ui.ArtWidth(art)
 	}
 	return ui.WordmarkWidth("pantheon")
@@ -400,6 +594,20 @@ func (m *Model) greeting() string {
 	default:
 		return "Good evening."
 	}
+}
+
+// entryOf returns the catalogue entry for a challenge, or nil.
+func (m *Model) entryOf(challengeID string) *catalog.Entry {
+	if m.catalog == nil {
+		return nil
+	}
+	for _, entry := range m.catalog.Latest() {
+		if entry.ID == challengeID {
+			found := entry
+			return &found
+		}
+	}
+	return nil
 }
 
 func (m *Model) difficultyOf(challengeID string) string {

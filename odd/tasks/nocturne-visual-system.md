@@ -181,3 +181,11 @@ Boxes, session panes and header metrics removed. Home is the mark, a greeting, t
 challenge in focus behind a single accent gutter, a compact list of the others (fixed
 name column, metadata after two spaces), one recent line, and a three-hint status bar.
 History keeps the record; Home does not have to.
+
+### Revision — the framed window
+
+The shell became a centred, rounded window (max 100 columns) with the brand in the top
+edge, navigation inside, and controls in the bottom edge; the frame sizes to content
+and centres, so leftover terminal space is margin. Panels gained two columns of inner
+padding. Fixed along the way: a padded pane lost its last row when that row was blank,
+and the master-detail split thresholds still assumed the old full-width page.

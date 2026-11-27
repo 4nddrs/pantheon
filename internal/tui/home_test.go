@@ -72,7 +72,7 @@ func TestMastheadEntranceRunsAndEnds(t *testing.T) {
 	if model.reveal != -1 {
 		t.Fatalf("reveal = %d, want -1 (complete)", model.reveal)
 	}
-	if got := model.banner(80); !strings.Contains(got, "██") {
+	if got := model.banner(80); !strings.Contains(got, "█") {
 		t.Errorf("the completed art is missing:\n%s", got)
 	}
 }
@@ -94,14 +94,14 @@ func TestFooterKeepsEveryHintAtNarrowWidths(t *testing.T) {
 	model = resize(model, 56, 26)
 	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
 
-	status := model.viewStatus()
-	for _, want := range []string{"NORMAL", "HOME", "1-5 VIEWS", "? HELP"} {
-		if !strings.Contains(status, want) {
-			t.Errorf("the status bar lost %q at 56 columns:\n%s", want, status)
+	footer := model.footerLine()
+	for _, want := range []string{"[1-5]", "[?]", "[q]"} {
+		if !strings.Contains(footer, want) {
+			t.Errorf("the footer lost %q at 56 columns:\n%s", want, footer)
 		}
 	}
-	if strings.Contains(status, "\n") {
-		t.Errorf("the status bar must stay on one line:\n%s", status)
+	if strings.Contains(footer, "\n") {
+		t.Errorf("the footer must stay on one line:\n%s", footer)
 	}
 }
 
@@ -152,8 +152,8 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 	}
 	// The header carries the mark and a greeting; the recent line is the only
 	// activity, and it is one line.
-	if !strings.Contains(view, "recent") {
-		t.Errorf("the recent line should be present:\n%s", view)
+	if !strings.Contains(view, "RECENT") {
+		t.Errorf("the recent box should be present:\n%s", view)
 	}
 }
 

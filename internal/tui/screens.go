@@ -43,12 +43,16 @@ func (m *Model) viewWorkspace() string {
 		body = 8
 	}
 
-	if width < 100 {
-		// Stacked: the environment first, because it is what you act on.
+	if width < 84 {
+		// Stacked: the environment first, and the brief gets what is left after the
+		// separator, so the pair fits the window instead of being clipped.
+		envHeight := ui.Clamp(m.environmentLines()+4, 8, body-8)
+		briefHeight := body - envHeight - 1
 		return ui.JoinVertical(
 			theme.PanelSize(g, "environment", m.environmentContent(width), width,
-				ui.Clamp(m.environmentLines()+4, 8, body/2), ui.PanelFocused),
-			theme.PanelSize(g, "brief", m.briefContent(width), width, body, ui.PanelDefault))
+				envHeight, ui.PanelFocused),
+			theme.PanelSize(g, "brief", m.briefContent(width), width, briefHeight,
+				ui.PanelDefault))
 	}
 
 	briefWidth := ui.Clamp(width*56/100, 50, 110)
@@ -67,7 +71,7 @@ func (m *Model) viewWorkspace() string {
 func (m *Model) environmentContent(width int) string {
 	theme, g := m.theme, m.glyphs
 	ws := m.workspace
-	paneWidth := ui.Clamp(width-4, 12, width)
+	paneWidth := ui.Clamp(width-6, 12, width)
 
 	head := theme.Title(ui.Truncate(ws.ChallengeID, paneWidth, g.Ellipsis)) + "\n" +
 		theme.Muted(ws.ChallengeVersion) + theme.Faint("  "+g.Dot+"  ") +
@@ -404,17 +408,17 @@ func (m *Model) viewHistory() string {
 		body = 6
 	}
 
-	if width < 100 {
+	if width < 84 {
 		return ui.JoinVertical(summary, theme.PanelSize(g, "workspaces",
-			m.workspaceRows(width-4, body-2), width, body, ui.PanelFocused))
+			m.workspaceRows(width-6, body-2), width, body, ui.PanelFocused))
 	}
 
 	listWidth := ui.Clamp(width*42/100, 44, 64)
 	detailWidth := width - listWidth - 2
 
-	list := theme.PanelSize(g, "workspaces", m.workspaceRows(listWidth-4, body-2),
+	list := theme.PanelSize(g, "workspaces", m.workspaceRows(listWidth-6, body-2),
 		listWidth, body, ui.PanelFocused)
-	detail := theme.PanelSize(g, "workspace", m.workspacePreview(detailWidth-4),
+	detail := theme.PanelSize(g, "workspace", m.workspacePreview(detailWidth-6),
 		detailWidth, body, ui.PanelDefault)
 
 	return ui.JoinVertical(summary, ui.JoinColumns(list, listWidth, 2, detail))

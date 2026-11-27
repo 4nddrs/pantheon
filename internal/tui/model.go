@@ -463,8 +463,10 @@ func (m *Model) goBack() tea.Cmd {
 	return nil
 }
 
-// View composes the shell: header, navigation, content, status bar. Every screen
-// returns content only, which is what keeps the rhythm identical across views.
+// View composes the page: a centred, framed window with the brand and version in
+// its top edge, navigation inside it, the screen's body, and the controls written
+// into the bottom edge. Whatever the terminal has left over is margin around the
+// window, not emptiness inside it.
 func (m *Model) View() string {
 	if !m.sized {
 		return ""
@@ -496,47 +498,68 @@ func (m *Model) View() string {
 		}
 	}
 
-	header := indentBlock(m.viewHeader(), m.marginX())
-	tabs := m.viewTabs()
-	status := m.viewStatus()
-
-	// Header, the optional navigation, a rule and the status bar always take a
-	// line; the body gets the rest, and is padded so the status bar sits on the
-	// last row of the terminal rather than floating after the content.
-	available := m.bodyLines()
-
-	chrome := header + "\n"
-	if tabs != "" {
-		chrome += tabs + "\n"
-	}
-	chrome += indentBlock(m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.contentWidth())),
-		m.marginX()) + "\n"
-
-	bodyLines := strings.Split(indentBlock(fitLines(body, available), m.marginX()), "\n")
-	for len(bodyLines) < available {
-		bodyLines = append(bodyLines, "")
-	}
-	if len(bodyLines) > available {
-		bodyLines = bodyLines[:available]
+	bodyLines := strings.Split(indentBlock(body, 2), "\n")
+	if limit := m.bodyLines(); len(bodyLines) > limit {
+		bodyLines = bodyLines[:limit]
 	}
 
-	page := chrome + strings.Join(bodyLines, "\n") + "\n" +
-		indentBlock(status, m.marginX())
+	lines := make([]string, 0, len(bodyLines)+4)
+	lines = append(lines, "  "+m.navLine(), "")
+	lines = append(lines, bodyLines...)
+	lines = append(lines, "")
 
-	// One row of air above and below: the page sits inside the terminal instead of
-	// being pinned to its edges.
-	return m.theme.Backdrop(m.width, m.height, "\n"+page+"\n")
+	frame := m.theme.Frame(m.glyphs, "PANTHEON  "+m.svc.BuildInfo(), m.footerLine(),
+		lines, m.frameWidth(), ui.PanelFocused)
+
+	// Centre the window vertically: the rest of the terminal is its margin.
+	frameLines := strings.Count(frame, "\n") + 1
+	top := (m.height - frameLines) / 2
+	if top < 0 {
+		top = 0
+	}
+
+	page := strings.Repeat("\n", top) + indentBlock(frame, m.marginX())
+	return m.theme.Backdrop(m.width, m.height, page)
+}
+
+// navLine is the primary navigation, inside the window's top edge. On a narrow
+// page the five labels do not fit, so the current section stands in for them and
+// the footer still says how to move.
+func (m *Model) navLine() string {
+	if m.contentWidth() < 64 {
+		return m.theme.Heading(strings.ToUpper(m.sectionLabel()))
+	}
+	return m.theme.TabBar(navTabs(), m.activeTab())
+}
+
+// footerLine is the bottom edge of the window: the controls, or whatever the
+// screen needs to say right now.
+func (m *Model) footerLine() string {
+	switch {
+	case m.err != nil:
+		return firstLine(m.err.Error())
+	case m.loading:
+		return "working"
+	case m.status != "" && time.Since(m.statusAt) < 8*time.Second:
+		return m.status
+	case m.consent != nil:
+		return "[y] run   [n] cancel"
+	}
+	if m.frameWidth() < 72 {
+		return "[1-5] views   [?] help   [q] quit"
+	}
+	return "[1-5] views   [j/k] select   [?] help   [q] quit"
 }
 
 // navTabs is the primary navigation. Settings is present but disabled until the
 // screen exists: a tab that lies is worse than a tab that says "not yet".
 func navTabs() []ui.Tab {
 	return []ui.Tab{
-		{Label: "1 home", Enabled: true},
-		{Label: "2 explore", Enabled: true},
-		{Label: "3 workspace", Enabled: true},
-		{Label: "4 history", Enabled: true},
-		{Label: "5 settings", Enabled: false},
+		{Label: "[1] home", Enabled: true},
+		{Label: "[2] explore", Enabled: true},
+		{Label: "[3] workspace", Enabled: true},
+		{Label: "[4] history", Enabled: true},
+		{Label: "[5] settings", Enabled: false},
 	}
 }
 
@@ -552,68 +575,40 @@ func (m *Model) activeTab() int {
 	return 0
 }
 
-// viewTabs hides the bar below 72 columns: at that width the section name in the
-// status bar is the navigation, and five labels would crowd the frame.
-func (m *Model) viewTabs() string {
-	if m.width < 72 {
-		return ""
-	}
-	return indentBlock(m.theme.TabBar(navTabs(), m.activeTab()), m.marginX())
+// pageMargin is the margin around the window at the terminal's edges. The window
+// itself is centred; whatever is left over is the page's frame.
+const pageMargin = 2
+
+// frameWidth is the window: almost the terminal, capped so a very wide screen
+// reads as a framed page rather than a stretched one.
+func (m *Model) frameWidth() int {
+	return ui.Clamp(m.width-2*pageMargin, 40, 100)
 }
 
-func (m *Model) viewHeader() string {
-	brand := m.glyphs.Logo + " PANTHEON"
-	version := m.svc.BuildInfo()
+// contentWidth is the usable width inside the window: borders, padding and the
+// screen's own margin are all outside it.
+func (m *Model) contentWidth() int { return ui.Clamp(m.frameWidth()-6, 20, m.frameWidth()) }
 
-	leftPlain := brand + "  " + version
-	right := m.crumb()
-	if right == "" {
-		return m.theme.Secondary(m.glyphs.Logo) + " " +
-			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
+// marginX is the left gutter that centres the window.
+func (m *Model) marginX() int {
+	margin := (m.width - m.frameWidth()) / 2
+	if margin < 1 {
+		margin = 1
 	}
-
-	gap := m.contentWidth() - len([]rune(leftPlain)) - len([]rune(right)) - 1
-	if gap < 1 {
-		return m.theme.Secondary(m.glyphs.Logo) + " " +
-			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
-	}
-
-	return m.theme.Secondary(m.glyphs.Logo) + " " +
-		m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version) +
-		strings.Repeat(" ", gap) + m.theme.Muted(right)
+	return margin
 }
 
-func (m *Model) crumb() string {
-	if m.consent != nil {
-		return "consent"
+// bodyLines is the row budget inside the window: the terminal less one row of
+// margin, the two borders, the navigation, and the padding above and below.
+func (m *Model) bodyLines() int {
+	available := m.height - 7
+	if available < 1 {
+		available = 1
 	}
-	switch m.screen {
-	case screenDetail:
-		if m.detail != nil {
-			return m.detail.Entry.ID
-		}
-	case screenWorkspace:
-		if m.workspace != nil {
-			return m.workspace.ChallengeID
-		}
-	case screenResults:
-		if m.results != nil {
-			return m.results.Challenge
-		}
-	case screenHelp:
-		return "all shortcuts"
-	}
-	return ""
+	return available
 }
 
-// mode is the vocabulary a keyboard-first interface uses: you are always in one.
-func (m *Model) mode() string {
-	if m.searching {
-		return "insert"
-	}
-	return "normal"
-}
-
+// sectionLabel names the current view for the header and the help overlay.
 func (m *Model) sectionLabel() string {
 	if m.consent != nil {
 		return "consent"
@@ -633,141 +628,6 @@ func (m *Model) sectionLabel() string {
 		return "help"
 	}
 	return "home"
-}
-
-// context is the one fact worth carrying in the bar beyond the section name.
-func (m *Model) context() string {
-	switch m.screen {
-	case screenHome:
-		if m.catalog == nil {
-			return ""
-		}
-		return fmt.Sprintf("%d challenges", len(m.catalog.SupportedEntries()))
-	case screenExplore:
-		if len(m.filtered) == 1 {
-			return "1 result"
-		}
-		return fmt.Sprintf("%d results", len(m.filtered))
-	case screenDetail:
-		if m.detail != nil {
-			return m.detail.Entry.Version
-		}
-	case screenWorkspace:
-		if m.workspace != nil {
-			return m.workspace.Language + "  " + m.workspace.State
-		}
-	case screenResults:
-		if m.results != nil {
-			return m.results.Version
-		}
-	case screenHistory:
-		if len(m.workspaces) == 1 {
-			return "1 workspace"
-		}
-		return fmt.Sprintf("%d workspaces", len(m.workspaces))
-	}
-	return ""
-}
-
-// hintPairs is what the bar offers on the right. Two hints plus help fit 56
-// columns; the rest live behind ?.
-func (m *Model) hintPairs() [][2]string {
-	if m.consent != nil {
-		return [][2]string{{"y", "run"}, {"n", "cancel"}}
-	}
-	switch m.screen {
-	case screenHome:
-		return [][2]string{{"1-5", "views"}, {"?", "help"}, {"q", "quit"}}
-	case screenExplore:
-		return [][2]string{{"/", "search"}, {"f", "filter"}, {"?", "help"}}
-	case screenDetail:
-		return [][2]string{{"s", "start"}, {"t", "test"}, {"?", "help"}}
-	case screenWorkspace:
-		return [][2]string{{"t", "test"}, {"e", "editor"}, {"?", "help"}}
-	case screenResults:
-		return [][2]string{{"d", "detail"}, {"t", "rerun"}, {"?", "help"}}
-	case screenHistory:
-		return [][2]string{{"enter", "open"}, {"?", "help"}}
-	case screenHelp:
-		return [][2]string{{"q", "close"}}
-	}
-	return nil
-}
-
-// viewStatus is the bottom bar: mode and section always, the transient message or
-// the contextual fact when there is one, and the shortcuts that fit.
-func (m *Model) viewStatus() string {
-	left := []ui.StatusSegment{
-		{Text: m.mode(), Tone: ui.StatusMode},
-		{Text: m.sectionLabel(), Tone: ui.StatusSection},
-	}
-	if context := m.context(); context != "" && m.width >= 96 {
-		left = append(left, ui.StatusSegment{Text: context, Tone: ui.StatusInfo})
-	}
-
-	switch {
-	case m.err != nil:
-		return m.theme.StatusBar(m.contentWidth(), left,
-			[]ui.StatusSegment{{Text: firstLine(m.err.Error()), Tone: ui.StatusError}})
-	case m.loading:
-		return m.theme.StatusBar(m.contentWidth(), left,
-			[]ui.StatusSegment{{Text: m.spinner.View() + " working", Tone: ui.StatusInfo}})
-	case m.status != "" && time.Since(m.statusAt) < 8*time.Second:
-		return m.theme.StatusBar(m.contentWidth(), left,
-			[]ui.StatusSegment{{Text: m.status, Tone: ui.StatusInfo}})
-	}
-
-	right := make([]ui.StatusSegment, 0, 5)
-	for _, hint := range m.hintPairs() {
-		right = append(right, ui.StatusSegment{Text: hint[0] + " " + hint[1], Tone: ui.StatusInfo})
-	}
-	// On a wide terminal the way out is worth a slot of its own, unless the screen
-	// already offers it: two quit hints in one bar is one too many.
-	hasQuit := false
-	for _, hint := range m.hintPairs() {
-		if hint[0] == "q" {
-			hasQuit = true
-			break
-		}
-	}
-	if m.width >= 110 && !hasQuit {
-		right = append(right, ui.StatusSegment{Text: "q quit", Tone: ui.StatusInfo})
-	}
-	return m.theme.StatusBar(m.contentWidth(), left, right)
-}
-
-// pageMargin is the breath between the page and the terminal's edges. A little is
-// enough: the page uses the terminal's width, it just does not touch its frame.
-const pageMargin = 4
-
-// contentWidth is the terminal less its gutter. There is no page cap: capping and
-// centring a wide terminal trades a readable line for two large empty margins.
-func (m *Model) contentWidth() int {
-	return ui.Clamp(m.width-2*pageMargin, 20, m.width)
-}
-
-// marginX is the left gutter of the page.
-func (m *Model) marginX() int {
-	margin := (m.width - m.contentWidth()) / 2
-	if margin < 1 {
-		margin = 1
-	}
-	return margin
-}
-
-// bodyLines is the row budget between the rule and the status bar, after the one-row
-// breath above and below the page. Screens that draw panes size them from this, so
-// the layout fills the terminal at any height.
-func (m *Model) bodyLines() int {
-	tabs := 0
-	if m.width >= 72 {
-		tabs = 1
-	}
-	available := m.height - 3 - tabs - 2
-	if available < 1 {
-		available = 1
-	}
-	return available
 }
 
 func (m *Model) margin() string { return "" }

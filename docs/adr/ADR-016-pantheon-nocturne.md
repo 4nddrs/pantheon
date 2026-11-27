@@ -185,6 +185,12 @@ challenge in focus marked by one accent gutter, a compact list of the others, an
 single recent line. The boxes, the session panes and the header metrics were removed.
 Minimalism is the feature; History keeps the record, so Home does not have to.
 
+A ninth pass gave the interface a window: a centred, rounded frame at most 100 columns
+wide, carrying the brand and version in its top edge, the navigation inside it, and
+the controls written into its bottom edge. The frame sizes to its content and is
+centred, so the terminal around it is margin. Every box gained two columns of inner
+padding, and a panel no longer loses a trailing padded row.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 

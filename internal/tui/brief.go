@@ -145,7 +145,7 @@ func (m *Model) briefContentWidth() int {
 	if width >= 100 {
 		width = ui.Clamp(width*56/100, 50, 110)
 	}
-	return width - 4
+	return width - 6
 }
 
 // scrollBrief moves the statement one line, clamped to what can be read.
@@ -170,7 +170,7 @@ func (m *Model) briefContent(width int) string {
 		return theme.Muted("This challenge ships no statement; the tests are the spec.")
 	}
 
-	all := m.briefDocument(width - 4)
+	all := m.briefDocument(width - 6)
 	visible := m.briefVisibleLines()
 	if visible > len(all) {
 		visible = len(all)

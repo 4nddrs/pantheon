@@ -151,25 +151,25 @@ func (m *Model) helpView() string {
 	}
 
 	switch {
-	case width >= 90 && rows > body-2:
+	case width >= 84 && rows > body-2:
 		split := (len(sections) + 1) / 2
 		leftWidth := (width - 2) / 2
 		rightWidth := width - leftWidth - 2
 
 		left := theme.PanelSize(g, "keyboard",
-			m.helpContent(sections[:split], leftWidth-4, ""), leftWidth, body, ui.PanelFocused)
+			m.helpContent(sections[:split], leftWidth-6, ""), leftWidth, body, ui.PanelFocused)
 		right := theme.PanelSize(g, "more",
-			m.helpContent(sections[split:], rightWidth-4, "Pantheon never needs a mouse."),
+			m.helpContent(sections[split:], rightWidth-6, "Pantheon never needs a mouse."),
 			rightWidth, body, ui.PanelDefault)
 		return ui.JoinColumns(left, leftWidth, 2, right)
 
 	case rows <= body-2:
 		return theme.PanelSize(g, "keyboard",
-			m.helpContent(sections, width-4, "Pantheon never needs a mouse."), width, body,
+			m.helpContent(sections, width-6, "Pantheon never needs a mouse."), width, body,
 			ui.PanelFocused)
 	}
 
-	return theme.PanelSize(g, "keyboard", m.helpCompact(sections, width-4), width, body,
+	return theme.PanelSize(g, "keyboard", m.helpCompact(sections, width-6), width, body,
 		ui.PanelFocused)
 }
 

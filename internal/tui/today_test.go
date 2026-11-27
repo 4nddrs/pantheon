@@ -63,7 +63,7 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 
 	// The masthead leads, and the suggestion comes before anything else that
 	// competes for attention.
-	for _, text := range []string{"CODE FOR THE LOVE OF IT.", "Good morning.", "1-5 VIEWS", "? HELP"} {
+	for _, text := range []string{"CODE FOR THE LOVE OF IT.", "Good morning.", "[1-5] views", "[?] help"} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home lost %q:\n%s", text, view)
 		}

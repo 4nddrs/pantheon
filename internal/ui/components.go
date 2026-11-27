@@ -433,7 +433,7 @@ func (t Theme) panelLines(g Glyphs, title string, lines []string, width int, ton
 	border := func(s string) string { return t.styled(s, borderColor) }
 	bs := g.Border
 	inner := width - 2
-	contentWidth := width - 4
+	contentWidth := width - 6
 
 	var b strings.Builder
 
@@ -456,7 +456,7 @@ func (t Theme) panelLines(g Glyphs, title string, lines []string, width int, ton
 
 	for _, line := range lines {
 		b.WriteString(border(bs.Vertical))
-		b.WriteString(" " + padVisible(line, contentWidth) + " ")
+		b.WriteString("  " + padVisible(line, contentWidth) + "  ")
 		b.WriteString(border(bs.Vertical) + "\n")
 	}
 
@@ -770,4 +770,63 @@ func JoinColumns(left string, leftWidth, gap int, right string) string {
 		rows = append(rows, row.String())
 	}
 	return strings.Join(rows, "\n")
+}
+
+// Frame is the page: a rounded border with a title in the top edge and controls
+// written into the bottom one. It wraps the whole interface, so the terminal's
+// remaining space reads as margin around a window instead of emptiness inside it.
+func (t Theme) Frame(g Glyphs, title, footer string, lines []string, width int, tone PanelTone) string {
+	if width < 8 {
+		return strings.Join(lines, "\n")
+	}
+
+	borderColor := t.palette.Border
+	titleColor := t.palette.Lavender
+	if tone == PanelSubtle {
+		borderColor = t.palette.BorderSubtle
+	}
+	border := func(s string) string { return t.styled(s, borderColor) }
+
+	bs := g.Border
+	inner := width - 2
+
+	var b strings.Builder
+
+	b.WriteString(border(bs.TopLeft + bs.Horizontal))
+	if title != "" {
+		label := " " + title + " "
+		fill := inner - 1 - visibleRunes(label)
+		if fill < 0 {
+			label = " " + Truncate(title, inner-3, g.Ellipsis) + " "
+			fill = inner - 1 - visibleRunes(label)
+			if fill < 0 {
+				fill = 0
+			}
+		}
+		b.WriteString(t.styled(label, titleColor))
+		b.WriteString(border(strings.Repeat(bs.Horizontal, fill)))
+	}
+	b.WriteString(border(bs.TopRight) + "\n")
+
+	for _, line := range lines {
+		b.WriteString(border(bs.Vertical))
+		b.WriteString(padVisible(line, inner))
+		b.WriteString(border(bs.Vertical) + "\n")
+	}
+
+	b.WriteString(border(bs.BottomLeft + bs.Horizontal))
+	if footer != "" {
+		label := " " + footer + " "
+		fill := inner - 1 - visibleRunes(label)
+		if fill < 0 {
+			label = ""
+			fill = inner
+		}
+		b.WriteString(t.styled(label, t.palette.TextMuted))
+		b.WriteString(border(strings.Repeat(bs.Horizontal, fill)))
+	} else {
+		b.WriteString(border(strings.Repeat(bs.Horizontal, inner)))
+	}
+	b.WriteString(border(bs.BottomRight))
+	return b.String()
 }

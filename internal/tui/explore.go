@@ -155,7 +155,7 @@ func (m *Model) viewExplore() string {
 	if len(m.filtered) == 0 {
 		return ui.JoinVertical(strings.Join(head, "\n"), theme.PanelSize(g, "challenges",
 			theme.Empty(g, "Nothing matches those filters.",
-				ui.Wrap("Press tab to widen the filter, or / to clear the search.", width-4)),
+				ui.Wrap("Press tab to widen the filter, or / to clear the search.", width-6)),
 			width, m.paneHeight(), ui.PanelFocused))
 	}
 
@@ -163,21 +163,21 @@ func (m *Model) viewExplore() string {
 	var panes string
 
 	switch {
-	case width < 100:
-		rows, visible := m.challengeRows(width-4, body-2)
+	case width < 84:
+		rows, visible := m.challengeRows(width-6, body-2)
 		m.keepCursorVisible(visible)
 		panes = theme.PanelSize(g, "challenges", rows, width, body, ui.PanelFocused)
 	default:
 		listWidth := ui.Clamp(width*40/100, 46, 62)
 		previewWidth := width - listWidth - 2
 
-		rows, visible := m.challengeRows(listWidth-4, body-2)
+		rows, visible := m.challengeRows(listWidth-6, body-2)
 		m.keepCursorVisible(visible)
 
 		panes = ui.JoinColumns(
 			theme.PanelSize(g, "challenges", rows, listWidth, body, ui.PanelFocused),
 			listWidth, 2,
-			theme.PanelSize(g, "challenge", m.challengePreview(previewWidth-4), previewWidth,
+			theme.PanelSize(g, "challenge", m.challengePreview(previewWidth-6), previewWidth,
 				body, ui.PanelDefault))
 	}
 
@@ -193,7 +193,11 @@ func (m *Model) viewExplore() string {
 
 // paneHeight is the body minus the filter lines that sit above the panes.
 func (m *Model) paneHeight() int {
-	height := m.bodyLines() - 2
+	head := 2
+	if m.searching || strings.TrimSpace(m.search.Value()) != "" {
+		head += 2
+	}
+	height := m.bodyLines() - head
 	if height < 5 {
 		return 5
 	}
