@@ -20,6 +20,9 @@ type Options struct {
 	Theme         ui.Theme
 	Glyphs        ui.Glyphs
 	ReducedMotion bool
+	// Now is the clock the daily suggestion reads. It defaults to time.Now and
+	// exists so a screen whose content depends on the date is testable.
+	Now func() time.Time
 }
 
 // Model is the whole application state. Screens are values of one model rather
@@ -31,6 +34,7 @@ type Model struct {
 	glyphs        ui.Glyphs
 	keys          Keys
 	reducedMotion bool
+	now           func() time.Time
 
 	width, height int
 	screen        screen
@@ -39,6 +43,12 @@ type Model struct {
 	catalog    *catalog.Catalog
 	catalogErr error
 	workspaces []WorkspaceSummary
+
+	// today is the catalog's daily suggestion, recomputed whenever the catalog is
+	// loaded. It is a value of the catalog, so it needs no service call and no
+	// network: the rule is pure.
+	today     *catalog.Entry
+	todayDate string
 
 	entries  []catalog.Entry
 	filtered []catalog.Entry
@@ -84,12 +94,18 @@ func New(opts Options) *Model {
 	spin := spinner.New()
 	spin.Spinner = spinner.Line
 
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+
 	return &Model{
 		svc:           opts.Service,
 		theme:         theme,
 		glyphs:        glyphs,
 		keys:          DefaultKeys(),
 		reducedMotion: opts.ReducedMotion,
+		now:           now,
 		screen:        screenHome,
 		search:        search,
 		spinner:       spin,
@@ -122,6 +138,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case catalogLoadedMsg:
 		m.loading = false
 		m.catalog, m.catalogErr = typed.catalog, typed.err
+		m.refreshToday()
 		m.rebuildEntries()
 		return m, nil
 
@@ -387,8 +404,9 @@ func (m *Model) viewFooter() string {
 	g := m.glyphs
 	switch m.screen {
 	case screenHome:
-		return m.theme.Hints(g, [2]string{"e", "explore"}, [2]string{"w", "continue"},
-			[2]string{"H", "history"}, [2]string{"?", "help"}, [2]string{"q", "quit"})
+		return m.theme.Hints(g, [2]string{"t", "today"}, [2]string{"e", "explore"},
+			[2]string{"w", "continue"}, [2]string{"H", "history"}, [2]string{"?", "help"},
+			[2]string{"q", "quit"})
 	case screenExplore:
 		return m.theme.Hints(g, [2]string{"/", "search"}, [2]string{"f", "filter"},
 			[2]string{"enter", "details"}, [2]string{"q", "back"})

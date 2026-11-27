@@ -350,20 +350,6 @@ func TestHistoryJSONShape(t *testing.T) {
 	}
 }
 
-func TestTodayIsStillAnHonestGap(t *testing.T) {
-	inst := newInstallation(t)
-	code, _, errOut := inst.run("today")
-	if code != ExitNotImplemented {
-		t.Fatalf("exit = %d, want %d", code, ExitNotImplemented)
-	}
-	if !strings.Contains(errOut, "not implemented") {
-		t.Errorf("stderr should say the feature is missing, got %q", errOut)
-	}
-	if !strings.Contains(errOut, "needs") {
-		t.Errorf("stderr should name what is missing, got %q", errOut)
-	}
-}
-
 func TestTestOutsideAWorkspaceExplainsItself(t *testing.T) {
 	inst := newInstallation(t)
 	code, _, errOut := inst.run("test", "--workspace", t.TempDir())

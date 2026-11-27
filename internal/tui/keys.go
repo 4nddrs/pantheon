@@ -41,6 +41,7 @@ type Keys struct {
 	Sync      []string
 	Expand    []string
 	Language  []string
+	Today     []string
 }
 
 // DefaultKeys is the keymap. Single letters are used everywhere because the whole
@@ -66,6 +67,7 @@ func DefaultKeys() Keys {
 		Sync:      []string{"r"},
 		Expand:    []string{"d"},
 		Language:  []string{"l"},
+		Today:     []string{"t"},
 	}
 }
 
@@ -96,6 +98,7 @@ func (m *Model) helpSections() []helpSection {
 			{join(keys.Quit, "/"), "quit"},
 		}},
 		{"home", [][2]string{
+			{join(keys.Today, "/"), "today's challenge"},
 			{"e", "explore challenges"},
 			{"w", "continue where you left off"},
 			{"H", "history"},

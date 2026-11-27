@@ -6,12 +6,21 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/4nddrs/pantheon/internal/today"
 	"github.com/4nddrs/pantheon/internal/ui"
 )
 
-// updateHome handles the landing screen's four actions.
+// updateHome handles the landing screen's five actions.
 func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 	switch {
+	case matches(msg, m.keys.Today):
+		if m.today == nil {
+			m.err = fmt.Errorf("no challenge for today — press r to refresh the catalog")
+			return nil
+		}
+		m.loading = true
+		m.err = nil
+		return tea.Batch(loadDetail(m.svc, m.today.ID), m.spinner.Tick)
 	case matches(msg, []string{"e"}):
 		m.screen = screenExplore
 		if len(m.filtered) == 0 {
@@ -63,6 +72,13 @@ func (m *Model) viewHome() string {
 		summary += fmt.Sprintf("  %s  %d in progress, %d completed", g.Dot, blocked-done, done)
 	}
 	blocks = append(blocks, theme.Muted(ui.Truncate(summary, width, g.Ellipsis)))
+
+	// The daily challenge is the front door: it comes before resuming, because on
+	// a quiet machine there is nothing to resume and "what should I do?" is the
+	// only question. It is a suggestion, never a streak.
+	if m.today != nil {
+		blocks = append(blocks, m.todayBlock())
+	}
 
 	if latest, ok := m.resumeCandidate(); ok {
 		// Resuming is the most useful action on this screen, so it gets the
@@ -117,9 +133,57 @@ func (m *Model) resumeCandidate() (WorkspaceSummary, bool) {
 	return m.workspaces[0], true
 }
 
+// refreshToday recomputes the daily suggestion from the catalog already in memory.
+// The rule is pure, so reading it costs a function call and touches no disk and no
+// network; it is recomputed on load so a refreshed catalog is reflected at once.
+func (m *Model) refreshToday() {
+	m.today = nil
+	m.todayDate = ""
+	if m.catalog == nil {
+		return
+	}
+
+	at := m.now()
+	m.todayDate = today.Date(at)
+	if entry, ok := today.Pick(m.catalog, at); ok {
+		m.today = &entry
+	}
+}
+
+// todayBlock is the primary suggestion on the landing screen. It stays one quiet
+// card: a date, one challenge, one action. No counter, no streak, no history.
+func (m *Model) todayBlock() string {
+	theme, g, width := m.theme, m.glyphs, m.contentWidth()
+	entry := m.today
+
+	meta := make([]string, 0, 3)
+	for _, value := range []string{entry.Category, entry.Difficulty, entry.DisplayTime()} {
+		if value != "" && value != "-" {
+			meta = append(meta, value)
+		}
+	}
+	tail := ""
+	if len(meta) > 0 {
+		tail = "  " + strings.Join(meta, "  ")
+	}
+	// The id gets what the metadata does not need, so the card cannot overflow.
+	idWidth := ui.Clamp(width-len([]rune(tail)), 8, width)
+
+	var b strings.Builder
+	b.WriteString(theme.Heading("today") + "  " + theme.Muted(m.todayDate) + "\n")
+	b.WriteString(theme.Accent(ui.Truncate(entry.ID, idWidth, g.Ellipsis)) + theme.Muted(tail) + "\n")
+	if entry.Description != "" {
+		b.WriteString(theme.Muted(ui.Truncate(entry.Description, width, g.Ellipsis)) + "\n")
+	}
+	b.WriteString(theme.Faint(strings.Repeat(g.Rule, ui.Clamp(width/2, 8, 40))) + "\n")
+	b.WriteString(theme.Muted("press t to open it"))
+	return b.String()
+}
+
 func (m *Model) homeShortcuts() string {
 	theme, g := m.theme, m.glyphs
 	rows := [][2]string{
+		{"t", "today's challenge"},
 		{"e", "explore challenges"},
 		{"w", "continue the last workspace"},
 		{"H", "history and progress"},

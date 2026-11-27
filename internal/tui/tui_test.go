@@ -25,6 +25,9 @@ type fakeService struct {
 	testView   TestResultView
 	testErr    error
 	syncResult SyncResult
+	// detailRequests records which challenges the interface asked for, so a key
+	// can be tested without a database.
+	detailRequests *[]string
 }
 
 func (f fakeService) BuildInfo() string { return "0.0.1-test" }
@@ -41,7 +44,10 @@ func (f fakeService) Workspaces(context.Context) ([]WorkspaceSummary, error) {
 	return f.workspaces, nil
 }
 
-func (f fakeService) Detail(context.Context, string) (Detail, error) {
+func (f fakeService) Detail(_ context.Context, id string) (Detail, error) {
+	if f.detailRequests != nil {
+		*f.detailRequests = append(*f.detailRequests, id)
+	}
 	return f.detail, nil
 }
 
