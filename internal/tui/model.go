@@ -55,6 +55,13 @@ type Model struct {
 	// it": the reduced-motion state, and the final state of the entrance.
 	reveal int
 
+	// sized is false until the terminal has told us its real dimensions. Painting
+	// a guessed 80x24 frame into a terminal of another size makes the renderer's
+	// line accounting disagree with the screen, and the frame drifts: the header
+	// overlaps the tabs and the status bar lands mid-screen. Nothing is painted
+	// before the truth arrives; it takes one message.
+	sized bool
+
 	entries  []catalog.Entry
 	filtered []catalog.Entry
 	cursor   int
@@ -146,7 +153,16 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch typed := msg.(type) {
 	case tea.WindowSizeMsg:
+		first := !m.sized
 		m.width, m.height = typed.Width, typed.Height
+		m.sized = true
+		if first {
+			// Start from a clean canvas. The terminal may still hold the shell's
+			// prompt or a frame drawn before the size was known, and a stale cell
+			// under an opaque background is exactly how a full-screen program looks
+			// broken.
+			return m, tea.ClearScreen
+		}
 		return m, nil
 
 	case spinner.TickMsg:
@@ -368,6 +384,9 @@ func (m *Model) goBack() tea.Cmd {
 // View composes the shell: header, navigation, content, status bar. Every screen
 // returns content only, which is what keeps the rhythm identical across views.
 func (m *Model) View() string {
+	if !m.sized {
+		return ""
+	}
 	if m.width < 24 || m.height < 8 {
 		return m.theme.Warning("terminal too small") + "\n" +
 			m.theme.Muted(fmt.Sprintf("%dx%d — need at least 24x8", m.width, m.height))
@@ -399,12 +418,14 @@ func (m *Model) View() string {
 	tabs := m.viewTabs()
 	status := m.viewStatus()
 
-	// Header and status always take a line; the navigation and its rule appear
-	// only when the terminal can hold them.
-	available := m.height - 3
+	// Header, the optional navigation, a rule and the status bar always take a
+	// line; the body gets the rest, and is padded so the status bar sits on the
+	// last row of the terminal rather than floating after the content.
+	tabsLines := 0
 	if tabs != "" {
-		available--
+		tabsLines = 1
 	}
+	available := m.height - 3 - tabsLines
 	if available < 1 {
 		available = 1
 	}
@@ -415,8 +436,16 @@ func (m *Model) View() string {
 	}
 	chrome += m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n"
 
-	body = indentBlock(fitLines(body, available), 3)
-	return m.theme.Backdrop(m.width, m.height, chrome+body+"\n"+status)
+	bodyLines := strings.Split(indentBlock(fitLines(body, available), 3), "\n")
+	for len(bodyLines) < available {
+		bodyLines = append(bodyLines, "")
+	}
+	if len(bodyLines) > available {
+		bodyLines = bodyLines[:available]
+	}
+
+	return m.theme.Backdrop(m.width, m.height,
+		chrome+strings.Join(bodyLines, "\n")+"\n"+status)
 }
 
 // navTabs is the primary navigation. Settings is present but disabled until the

@@ -346,6 +346,7 @@ func TestNavigationAndBackHandling(t *testing.T) {
 
 func TestHelpListsEveryBoundKey(t *testing.T) {
 	model := newTestModel(t, fakeService{}, false, ui.UnicodeGlyphs)
+	model = resize(model, 100, 30)
 	model = press(model, "?")
 
 	view := model.View()
