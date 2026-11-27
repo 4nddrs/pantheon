@@ -116,3 +116,10 @@ question on one row when both fit. The content budget is the terminal width, not
 capped page.
 
 Verified at 120x34, 80x28 and 56x24, and by the layout test at 56/80/120/200.
+
+### Revision — the help map as a screen
+
+Help was a plain two-column list. It is now the same vocabulary as everything else:
+keycaps, aligned description columns, and two panes (keyboard / more) when the width
+allows. On a small terminal it falls back to a compact grid so every binding still
+fits; help that scrolls off the screen is not help.

@@ -132,37 +132,105 @@ func (m *Model) helpSections() []helpSection {
 	}
 }
 
-// helpView renders the overlay as a wrapped grid: a heading and its shortcuts on
-// one line each, so five sections fit a 24-row terminal without a scroller. It is
-// generated from the same keymap the handlers use, so a shortcut cannot exist in
-// the interface and be missing here.
+// helpView is the keyboard map, laid out like the rest of the interface: panels of
+// keycaps with their descriptions, one row per binding, split into two panes when
+// the width allows. On a small terminal it falls back to a compact grid, because
+// help that scrolls off the screen is not help. It is generated from the same keymap
+// the handlers use, so it cannot go stale.
 func (m *Model) helpView() string {
+	theme, g, width := m.theme, m.glyphs, m.contentWidth()
+	body := m.bodyLines()
+	if body < 8 {
+		body = 8
+	}
+
+	sections := m.helpSections()
+	rows := 0
+	for _, section := range sections {
+		rows += len(section.Items) + 2
+	}
+
+	switch {
+	case width >= 90 && rows > body-2:
+		split := (len(sections) + 1) / 2
+		leftWidth := (width - 2) / 2
+		rightWidth := width - leftWidth - 2
+
+		left := theme.PanelSize(g, "keyboard",
+			m.helpContent(sections[:split], leftWidth-4, ""), leftWidth, body, ui.PanelFocused)
+		right := theme.PanelSize(g, "more",
+			m.helpContent(sections[split:], rightWidth-4, "Pantheon never needs a mouse."),
+			rightWidth, body, ui.PanelDefault)
+		return ui.JoinColumns(left, leftWidth, 2, right)
+
+	case rows <= body-2:
+		return theme.PanelSize(g, "keyboard",
+			m.helpContent(sections, width-4, "Pantheon never needs a mouse."), width, body,
+			ui.PanelFocused)
+	}
+
+	return theme.PanelSize(g, "keyboard", m.helpCompact(sections, width-4), width, body,
+		ui.PanelFocused)
+}
+
+// helpCompact is the fallback for small terminals: sections on one line each, in
+// the old inline form, so every binding still fits on screen.
+func (m *Model) helpCompact(sections []helpSection, width int) string {
 	theme, g := m.theme, m.glyphs
-	width := m.contentWidth()
-	headingWidth := 12
 
 	var b strings.Builder
-	b.WriteString(theme.Title("keyboard") + "\n")
-
-	for _, section := range m.helpSections() {
+	for _, section := range sections {
 		parts := make([]string, 0, len(section.Items))
 		for _, item := range section.Items {
-			parts = append(parts, theme.Accent(keyLabel(item[0]))+" "+theme.Muted(item[1]))
+			parts = append(parts, theme.Key(keyLabel(item[0]))+" "+theme.Muted(item[1]))
 		}
 		joined := strings.Join(parts, theme.Faint("  "+g.Dot+"  "))
 
-		wrapped := ui.WrapPlain(joined, width-headingWidth)
+		wrapped := ui.WrapPlain(joined, width-12)
 		lines := strings.Split(wrapped, "\n")
 		for i, line := range lines {
 			if i == 0 {
-				b.WriteString(theme.Heading(ui2Pad(section.Title, headingWidth)) + line + "\n")
+				b.WriteString(theme.Heading(ui2Pad(strings.ToUpper(section.Title), 12)) + line + "\n")
 				continue
 			}
-			b.WriteString(ui2Pad("", headingWidth) + line + "\n")
+			b.WriteString(ui2Pad("", 12) + line + "\n")
+		}
+	}
+	return b.String()
+}
+
+// helpContent aligns one keycap column across every row of a panel, so the
+// descriptions start at the same place no matter how long the key is.
+func (m *Model) helpContent(sections []helpSection, width int, footer string) string {
+	theme := m.theme
+
+	keyWidth := 0
+	for _, section := range sections {
+		for _, item := range section.Items {
+			if n := ui.VisibleWidth(theme.Key(keyLabel(item[0]))); n > keyWidth {
+				keyWidth = n
+			}
 		}
 	}
 
-	b.WriteString("\n" + theme.Muted("Pantheon never needs a mouse."))
+	var b strings.Builder
+	for i, section := range sections {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		b.WriteString(theme.Heading(strings.ToUpper(section.Title)) + "\n")
+		for _, item := range section.Items {
+			key := theme.Key(keyLabel(item[0]))
+			description := theme.Muted(ui.Truncate(item[1], ui.Clamp(width-keyWidth-2, 8, width), m.glyphs.Ellipsis))
+			b.WriteString(key +
+				strings.Repeat(" ", ui.Clamp(keyWidth-ui.VisibleWidth(key)+2, 1, keyWidth)) +
+				description + "\n")
+		}
+	}
+
+	if footer != "" {
+		b.WriteString("\n" + theme.Muted(footer))
+	}
 	return b.String()
 }
 

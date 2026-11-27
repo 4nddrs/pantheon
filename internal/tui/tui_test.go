@@ -350,7 +350,7 @@ func TestHelpListsEveryBoundKey(t *testing.T) {
 	model = press(model, "?")
 
 	view := model.View()
-	for _, want := range []string{"global", "home", "explore", "challenge", "results", "never needs a mouse"} {
+	for _, want := range []string{"KEYBOARD", "GLOBAL", "HOME", "EXPLORE", "CHALLENGE", "RESULTS", "never needs a mouse"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("help missing %q:\n%s", want, view)
 		}
