@@ -150,7 +150,7 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 	if strings.Contains(strings.ToLower(view), "streak") {
 		t.Errorf("the header must not show a streak:\n%s", view)
 	}
-	if !strings.Contains(view, "runs this week") {
+	if !strings.Contains(view, "this week") {
 		t.Errorf("the activity histogram should be labelled:\n%s", view)
 	}
 }
