@@ -100,103 +100,102 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ### Home
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗                          │
-          │  ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║                          │
-          │  ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║                          │
-          │  ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║                          │
-          │  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║                          │
-          │  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝                          │
-          │  ◇  CODE FOR THE LOVE OF IT.                                                                     │
-          │                                                                                                  │
-          │  Good evening.                                                                                   │
-          │                                                                                                  │
-          │  ╭─ CONTINUE BUILDING ────────────────────────────────────────────────────────────────────────╮  │
-          │  │                                                                                            │  │
-          │  │  ◇ build-your-own-grep                                        GO  ·  INTERMEDIATE  ·  ~2H  │  │
-          │  │  Implement the matching core of grep - literal and regular-expression search across line…  │  │
-          │  │  │░░░░░░░░░░░░░░░░░░│  0/10  ·  55m ago                                     enter  resume  │  │
-          │  │                                                                                            │  │
-          │  ╰────────────────────────────────────────────────────────────────────────────────────────────╯  │
-          │                                                                                                  │
-          │  ╭─ MORE CHALLENGES ──────────────────────────╮  ╭─ RECENT ───────────────────────────────────╮  │
-          │  │                                            │  │                                            │  │
-          │  │    build-your-own-shell          GO · ~3H  │  │  tests ran 0/10                   55m ago  │  │
-          │  │    implement-a-hashmap        GO · ~1H30M  │  │  tests ran 0/10                    1h ago  │  │
-          │  │                                            │  │  tests ran 0/10                    2h ago  │  │
-          │  │                                            │  │                                            │  │
-          │  ╰────────────────────────────────────────────╯  ╰────────────────────────────────────────────╯  │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗                                          │
+  │  ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║                                          │
+  │  ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║                                          │
+  │  ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║                                          │
+  │  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║                                          │
+  │  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝                                          │
+  │  ◇  CODE FOR THE LOVE OF IT.                                                                                     │
+  │                                                                                                                  │
+  │  Good evening.                                                                                                   │
+  │                                                                                                                  │
+  │  ╭─ CONTINUE BUILDING ────────────────────────────────────────────────────────────────────────────────────────╮  │
+  │  │                                                                                                            │  │
+  │  │  ◇ build-your-own-grep                                                        GO  ·  INTERMEDIATE  ·  ~2H  │  │
+  │  │  Implement the matching core of grep - literal and regular-expression search across lines, with case-ins…  │  │
+  │  │  │░░░░░░░░░░░░░░░░░░│  0/10  ·  9m ago                                                      enter  resume  │  │
+  │  │                                                                                                            │  │
+  │  ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  │  ╭─ MORE CHALLENGES ──────────────────────────────────╮  ╭─ RECENT ───────────────────────────────────────────╮  │
+  │  │                                                    │  │                                                    │  │
+  │  │    build-your-own-shell                  GO · ~3H  │  │  tests ran 0/10                            9m ago  │  │
+  │  │    implement-a-hashmap                GO · ~1H30M  │  │  tests ran 0/10                            1h ago  │  │
+  │  │                                                    │  │  tests ran 0/10                            1h ago  │  │
+  │  │                                                    │  │                                                    │  │
+  │  ╰────────────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 ### Explore
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  category: any   difficulty: any   language: any   3 shown                                       │
-          │                                                                                                  │
-          │  ╭─ CHALLENGES ───────────────────────────────╮  ╭─ CHALLENGE ────────────────────────────────╮  │
-          │  │    build-your-own-grep       INTERMEDIATE  │  │  Build your own grep                       │  │
-          │  │    build-your-own-shell      ADVANCED      │  │  A pattern-matching engine, from the       │  │
-          │  │    implement-a-hashmap       INTERMEDIATE  │  │  inside out                                │  │
-          │  │                                            │  │   LOW-LEVEL   INTERMEDIATE  2H             │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │  Implement the matching core of grep -     │  │
-          │  │                                            │  │  literal and regular-expression search     │  │
-          │  │                                            │  │  across lines, with case-insensitive and   │  │
-          │  │                                            │  │  inverted matching.                        │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │    languages    GO                         │  │
-          │  │                                            │  │    version      1.0.0                      │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │   enter  open the challenge                │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  │                                            │  │                                            │  │
-          │  ╰────────────────────────────────────────────╯  ╰────────────────────────────────────────────╯  │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  category: any   difficulty: any   language: any   3 shown                                                       │
+  │                                                                                                                  │
+  │  ╭─ CHALLENGES ───────────────────────────────╮  ╭─ CHALLENGE ────────────────────────────────────────────────╮  │
+  │  │    build-your-own-grep       INTERMEDIATE  │  │  Build your own grep                                       │  │
+  │  │    build-your-own-shell      ADVANCED      │  │  A pattern-matching engine, from the inside out            │  │
+  │  │    implement-a-hashmap       INTERMEDIATE  │  │   LOW-LEVEL   INTERMEDIATE  2H                             │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │  Implement the matching core of grep - literal and         │  │
+  │  │                                            │  │  regular-expression search across lines, with              │  │
+  │  │                                            │  │  case-insensitive and inverted matching.                   │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │    languages    GO                                         │  │
+  │  │                                            │  │    version      1.0.0                                      │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │   enter  open the challenge                                │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  ╰────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 ### Challenge
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  Build your own grep  A pattern-matching engine, from the inside out                             │
-          │                                                                                                  │
-          │   LOW-LEVEL  ·  INTERMEDIATE  · 2h · installed                                                   │
-          │                                                                                                  │
-          │    author      Pantheon                                                                          │
-          │                                                                                                  │
-          │  language  [go]                                                                                  │
-          │                                                                                                  │
-          │  Implement the matching core of grep - literal and regular-expression search across lines, with  │
-          │  case-insensitive and inverted matching.                                                         │
-          │                                                                                                  │
-          │  INSTRUCTIONS  ────────────────────────────────────────────────────────────────────────────────  │
-          │  `grep` is one of the oldest tools you use every day, and one of the most under-appreciated.     │
-          │  Strip away the flags and it does one thing: **tell you which lines of a stream match a          │
-          │  pattern**.                                                                                      │
-          │                                                                                                  │
-          │   t  run the tests                                                                               │
-          │   e  open your editor                                                                            │
-          │                                                                                                  │
-          │  /tmp/walk/data/workspaces/build-your-own-grep                                                   │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  Build your own grep  A pattern-matching engine, from the inside out                                             │
+  │                                                                                                                  │
+  │   LOW-LEVEL  ·  INTERMEDIATE  · 2h · installed                                                                   │
+  │                                                                                                                  │
+  │    author      Pantheon                                                                                          │
+  │                                                                                                                  │
+  │  language  [go]                                                                                                  │
+  │                                                                                                                  │
+  │  Implement the matching core of grep - literal and regular-expression search across lines, with                  │
+  │  case-insensitive and inverted matching.                                                                         │
+  │                                                                                                                  │
+  │  INSTRUCTIONS  ────────────────────────────────────────────────────────────────────────────────────────────────  │
+  │  `grep` is one of the oldest tools you use every day, and one of the most under-appreciated. Strip away the      │
+  │  flags and it does one thing: **tell you which lines of a stream match a pattern**.                              │
+  │                                                                                                                  │
+  │   t  run the tests                                                                                               │
+  │   e  open your editor                                                                                            │
+  │                                                                                                                  │
+  │  /tmp/walk/data/workspaces/build-your-own-grep                                                                   │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 The workspace is the workbench: the statement on the left, scrollable with j/k, and
@@ -210,75 +209,75 @@ text belongs on a reading surface, not in a preview.
 
 ### Workspace
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  ╭─ BRIEF ──────────────────────────────────────────╮  ╭─ ENVIRONMENT ────────────────────────╮  │
-          │  │  Build your own grep                             │  │  build-your-own-grep                 │  │
-          │  │                                                  │  │  1.0.0  ·  go  ·  attempted          │  │
-          │  │  grep is one of the oldest tools you use every   │  │                                      │  │
-          │  │  day, and one of the most under-appreciated.     │  │    files     /tmp/walk/data/workspa  │  │
-          │  │  Strip away the flags and it does one thing:     │  │    editor    nvim                    │  │
-          │  │  tell you which lines of a stream match a        │  │                                      │  │
-          │  │  pattern.                                        │  │  last run                            │  │
-          │  │                                                  │  │  0 of 10 checks green                │  │
-          │  │  In this challenge you implement that one        │  │  55m ago                             │  │
-          │  │  thing. The command-line plumbing — flags,       │  │                                      │  │
-          │  │  files, stdin — is already written. Your job is  │  │   t  run tests    e  editor          │  │
-          │  │  the matching engine underneath it.              │  │                                      │  │
-          │  │                                                  │  │                                      │  │
-          │  │  The shape of the program                        │  │                                      │  │
-          │  │                                                  │  │                                      │  │
-          │  │    grep [-i] [-v] PATTERN [FILE...]              │  │                                      │  │
-          │  │                                                  │  │                                      │  │
-          │  │  Flag · Meaning                                  │  │                                      │  │
-          │  │  -i · Ignore case                                │  │                                      │  │
-          │  │  -v · Invert: print lines that do not match      │  │                                      │  │
-          │  │                                                  │  │                                      │  │
-          │  │  With no FILE, read standard input. With files,  │  │                                      │  │
-          │  │  search each one in order.                       │  │                                      │  │
-          │  │  23/114 · j/k scroll                             │  │                                      │  │
-          │  │                                                  │  │                                      │  │
-          │  ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────╯  │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  ╭─ BRIEF ───────────────────────────────────────────────────╮  ╭─ ENVIRONMENT ───────────────────────────────╮  │
+  │  │  Build your own grep                                      │  │  build-your-own-grep                        │  │
+  │  │                                                           │  │  1.0.0  ·  go  ·  attempted                 │  │
+  │  │  grep is one of the oldest tools you use every day, and   │  │                                             │  │
+  │  │  one of the most under-appreciated. Strip away the flags  │  │    files     /tmp/walk/data/workspaces/bui  │  │
+  │  │  and it does one thing: tell you which lines of a stream  │  │    editor    nvim                           │  │
+  │  │  match a pattern.                                         │  │                                             │  │
+  │  │                                                           │  │  last run                                   │  │
+  │  │  In this challenge you implement that one thing. The      │  │  0 of 10 checks green                       │  │
+  │  │  command-line plumbing — flags, files, stdin — is         │  │  9m ago                                     │  │
+  │  │  already written. Your job is the matching engine         │  │                                             │  │
+  │  │  underneath it.                                           │  │   t  run tests    e  editor                 │  │
+  │  │                                                           │  │                                             │  │
+  │  │  The shape of the program                                 │  │                                             │  │
+  │  │                                                           │  │                                             │  │
+  │  │    grep [-i] [-v] PATTERN [FILE...]                       │  │                                             │  │
+  │  │                                                           │  │                                             │  │
+  │  │  Flag · Meaning                                           │  │                                             │  │
+  │  │  -i · Ignore case                                         │  │                                             │  │
+  │  │  -v · Invert: print lines that do not match               │  │                                             │  │
+  │  │                                                           │  │                                             │  │
+  │  │  With no FILE, read standard input. With files, search    │  │                                             │  │
+  │  │  each one in order.                                       │  │                                             │  │
+  │  │                                                           │  │                                             │  │
+  │  │  23/101 · j/k scroll                                      │  │                                             │  │
+  │  │                                                           │  │                                             │  │
+  │  ╰───────────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 ### History
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  0 completed  ·  1 in progress                                                                   │
-          │                                                                                                  │
-          │  ╭─ WORKSPACES ─────────────────────────────╮  ╭─ WORKSPACE ──────────────────────────────────╮  │
-          │  │    build-your-own-…  1.0.0  go           │  │  build-your-own-grep                         │  │
-          │  │                                          │  │  1.0.0  ·  go  ·  attempted                  │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │    location    /tmp/walk/data/workspaces/b…  │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │    opened      4h ago                        │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │   enter  open the workspace                  │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  │                                          │  │                                              │  │
-          │  ╰──────────────────────────────────────────╯  ╰──────────────────────────────────────────────╯  │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  0 completed  ·  1 in progress                                                                                   │
+  │                                                                                                                  │
+  │  ╭─ WORKSPACES ───────────────────────────────╮  ╭─ WORKSPACE ────────────────────────────────────────────────╮  │
+  │  │    build-your-own-gr…  1.0.0  go           │  │  build-your-own-grep                                       │  │
+  │  │                                            │  │  1.0.0  ·  go  ·  attempted                                │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │    location    /tmp/walk/data/workspaces/build-your-own-…  │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │    opened      4h ago                                      │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │   enter  open the workspace                                │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  │                                            │  │                                                            │  │
+  │  ╰────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 A history that only remembers successes is a leaderboard, not a record: the failed
@@ -315,23 +314,22 @@ Accepting is an act, not a setting: `--yes` in a script, or the prompt in a
 terminal — or the same notice as a panel in the interface:
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────╮  │
-          │  │    challenge    build-your-own-grep                                                        │  │
-          │  │    version      1.0.0  go                                                                  │  │
-          │  │    author       Pantheon                                                                   │  │
-          │  │    code         the starter and the test suite will be built and run                       │  │
-          │  │    risk         This runs as you, on this machine: it can read your files, use your        │  │
-          │  │                 network, and write where you can write. Pantheon limits time and output.   │  │
-          │  │                 is not a sandbox.                                                          │  │
-          │  │    docs         docs/SECURITY.md                                                           │  │
-          │  │                                                                                            │  │
-          │  │   y  run it    n  cancel                                                                   │  │
-          │  ╰────────────────────────────────────────────────────────────────────────────────────────────╯  │
-          │                                                                                                  │
-          ╰─ [y] run   [n] cancel ───────────────────────────────────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────────────────────╮  │
+  │  │    challenge    build-your-own-grep                                                                        │  │
+  │  │    version      1.0.0  go                                                                                  │  │
+  │  │    author       Pantheon                                                                                   │  │
+  │  │    code         the starter and the test suite will be built and run                                       │  │
+  │  │    risk         This runs as you, on this machine: it can read your files, use your network, and write     │  │
+  │  │                 where you can write. Pantheon limits time and output. It is not a sandbox.                 │  │
+  │  │    docs         docs/SECURITY.md                                                                           │  │
+  │  │                                                                                                            │  │
+  │  │   y  run it    n  cancel                                                                                   │  │
+  │  ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯  │
+  │                                                                                                                  │
+  ╰─ [y] run   [n] cancel ───────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 After accepting, the suite runs with your own toolchain:
@@ -374,25 +372,25 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 ### Results, in the interface
 
 ```
-          ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────╮
-          │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                            │
-          │                                                                                                  │
-          │  build-your-own-grep  1.0.0  go                                                                  │
-          │                                                                                                  │
-          │  ✗ 10 failed   0 passed in 169ms                                                                 │
-          │                                                                                                  │
-          │    › ✗ challenge/TestMatchLiteralSubstring                                                       │
-          │      ✗ challenge/TestMatchTreatsPatternAsRegularExpression                                       │
-          │      ✗ challenge/TestMatchIgnoreCase                                                             │
-          │      ✗ challenge/TestMatchInvertFlipsTheResult                                                   │
-          │      ✗ challenge/TestMatchInvalidPatternIsAnError                                                │
-          │      ✗ challenge/TestSearchPreservesInputOrder                                                   │
-          │      ✗ challenge/TestSearchStripsLineTerminatorsAndFilters                                       │
-          │      ✗ challenge/TestSearchEmptyInput                                                            │
-          │      ✗ challenge/TestSearchHandlesLinesLongerThanAScannerBuffer                                  │
-          │      ✗ challenge/TestSearchAppliesInvert                                                         │
-          │                                                                                                  │
-          ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────╯
+  ╭─ PANTHEON  0.1.0 ────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │   [1] HOME   [2] EXPLORE   [3] WORKSPACE   [4] HISTORY   [5] SETTINGS                                            │
+  │                                                                                                                  │
+  │  build-your-own-grep  1.0.0  go                                                                                  │
+  │                                                                                                                  │
+  │  ✗ 10 failed   0 passed in 168ms                                                                                 │
+  │                                                                                                                  │
+  │    › ✗ challenge/TestMatchLiteralSubstring                                                                       │
+  │      ✗ challenge/TestMatchTreatsPatternAsRegularExpression                                                       │
+  │      ✗ challenge/TestMatchIgnoreCase                                                                             │
+  │      ✗ challenge/TestMatchInvertFlipsTheResult                                                                   │
+  │      ✗ challenge/TestMatchInvalidPatternIsAnError                                                                │
+  │      ✗ challenge/TestSearchPreservesInputOrder                                                                   │
+  │      ✗ challenge/TestSearchStripsLineTerminatorsAndFilters                                                       │
+  │      ✗ challenge/TestSearchEmptyInput                                                                            │
+  │      ✗ challenge/TestSearchHandlesLinesLongerThanAScannerBuffer                                                  │
+  │      ✗ challenge/TestSearchAppliesInvert                                                                         │
+  │                                                                                                                  │
+  ╰─ [1-5] views   [j/k] select   [?] help   [q] quit ───────────────────────────────────────────────────────────────╯
 ```
 
 ## 6. Where the bytes go

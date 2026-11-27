@@ -575,14 +575,14 @@ func (m *Model) activeTab() int {
 	return 0
 }
 
-// pageMargin is the margin around the window at the terminal's edges. The window
-// itself is centred; whatever is left over is the page's frame.
+// pageMargin is the margin around the window at the terminal's edges: two columns,
+// and no width cap. A fixed 100-column window on a 184-column terminal reads as a
+// small tile in the middle of the screen; the window should use the screen.
 const pageMargin = 2
 
-// frameWidth is the window: almost the terminal, capped so a very wide screen
-// reads as a framed page rather than a stretched one.
+// frameWidth is the window: the terminal less its two-column gutter.
 func (m *Model) frameWidth() int {
-	return ui.Clamp(m.width-2*pageMargin, 40, 100)
+	return ui.Clamp(m.width-2*pageMargin, 40, m.width)
 }
 
 // contentWidth is the usable width inside the window: borders, padding and the
