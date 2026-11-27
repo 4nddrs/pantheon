@@ -90,6 +90,23 @@ Core declares a supported `spec_version` range. On sync:
 | **`go:embed` a snapshot** | Freezes content at build time; kills independent versioning. |
 | **IPFS / content-addressed network** | Interesting, but availability and latency are unpredictable and the contributor experience is poor. |
 
+### Publishing model, as implemented
+
+The published tree **is the content repository's `dist/` directory**, served
+through a raw HTTPS URL. `catalog.json` sits beside `packages/`-relative paths, so
+relative package URLs resolve with no release step and no hosting decision.
+
+The archives are byte-stable (deterministic entry order, fixed mtime, normalised
+permissions), which is what makes committing them acceptable: they change only when
+content changes. `TestPublishedCatalogMatchesContent` fails the build if the
+committed index drifts from the content.
+
+**Switch to Release assets when either:** the collection exceeds roughly 20
+challenges, or `dist/` exceeds a few hundred KB. At that size, blobs in git start
+costing every clone, and a Release is the right answer. The migration is one
+constant in Core plus a regeneration with `-base-url`; cached clients are unaffected
+because the URLs are relative.
+
 ## Consequences
 
 **Positive**

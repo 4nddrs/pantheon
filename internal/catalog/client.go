@@ -16,7 +16,7 @@ import (
 // OfficialSource is the canonical catalog. It is a constant rather than a
 // hardcoded lookup scattered through the code: every command obtains its source
 // from configuration, and this is only the default when none is set.
-const OfficialSource = "https://raw.githubusercontent.com/4nddrs/pantheon-challenges/main/catalog.json"
+const OfficialSource = "https://raw.githubusercontent.com/4nddrs/pantheon-challenges/main/dist/catalog.json"
 
 // DefaultMaxBytes bounds a catalog download. A catalog is an index; anything
 // larger is not one.
