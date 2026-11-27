@@ -22,6 +22,8 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 
 **Recommendation.** Decide before the first commit; module paths are the single hardest thing to change in a Go project. If an organization is planned at all, create it now — a path change later breaks every downstream import and every `go install` instruction in the docs.
 
+> **Provisional resolution (Phase 03).** `github.com/4nddrs/pantheon` was used to unblock implementation. Nothing external consumes it yet and there is no published release, so it remains cheap to change — but every later change costs more. Settle this before the first tag.
+
 ---
 
 ## UD-02 — Bubble Tea v1 or v2
@@ -134,6 +136,39 @@ Each entry states what it blocks, so nothing is silently decided by default. Whe
 **Recommendation.** Reserve the possibility now: document that IDs are opaque strings and that a future source qualifier would live in the catalog, not in the ID. Do not implement namespacing in v1.
 
 ---
+
+## UD-11 — How a challenge is executed and judged
+
+**Blocks:** Phase 04 (runner implementation). **This is the most important open
+technical decision of the next phase.**
+
+**Question.** Does Core judge a challenge by running the author's test suite
+against the user's code, or by executing the user's program as a black box and
+comparing its output?
+
+**Context.** The Phase 02 challenges use the first model: Go test files are
+copied into the user's module and run with `go test`. That works, gives per-test
+detail, and is already implemented as content. But the stated content direction
+(from the Phase 03 brief) is self-contained scripts and small logic problems —
+"a calculator, but full scripts". That shape fits the second model much better:
+
+| | Test-suite model | Black-box script model |
+| --- | --- | --- |
+| Author writes | per-language test files | input/expected-output cases |
+| Language support | one runner + test framework per language | one runner per language, no test framework |
+| Per-test detail | native (Go JSON, TAP) | one case per assertion, free |
+| Fits "full scripts" | partially | exactly |
+| Multi-language cost | high (a suite per language) | low (a program per language) |
+| Teaching value | tests as specification | the program *is* the deliverable |
+
+**Recommendation.** Support black-box execution as the primary model for the
+initial collection, keeping the test-suite model available because two existing
+challenges use it. That means the runner interface needs an explicit *mode*
+rather than a convention buried in each implementation — which is cheaper to
+decide now than after five runners encode the wrong assumption.
+
+**Consequence if deferred.** Every runner written before this decision encodes an
+implicit answer, and the second decision becomes a refactor of all of them.
 
 ## Decided by default (recorded so they are not reopened casually)
 

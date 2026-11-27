@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantheon.dev/schemas/catalog-1.0.json",
+  "title": "Pantheon Challenge Catalog",
+  "description": "The discovery and distribution index for Pantheon challenge content. Schema version 1.0. Generated; never hand-edited.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalog_version",
+    "generated_at",
+    "publisher",
+    "challenges"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Version of the catalog format itself.",
+      "const": "1.0"
+    },
+    "catalog_version": {
+      "description": "SemVer version of this catalog release. Bumped on every published content change.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-((0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\\+([0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "generated_at": {
+      "description": "RFC 3339 timestamp of generation. Deterministic when SOURCE_DATE_EPOCH is set.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "format": "uri", "maxLength": 200 }
+      }
+    },
+    "challenges": {
+      "description": "One entry per (challenge id, version). Multiple versions of the same challenge appear as multiple entries.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "spec_version",
+        "title",
+        "description",
+        "category",
+        "difficulty",
+        "languages",
+        "tags",
+        "estimated_time",
+        "package"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-((0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\\+([0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*))?$"
+        },
+        "spec_version": {
+          "description": "Challenge Specification version the manifest conforms to. Lets an older Core filter before downloading.",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "title": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 280 },
+        "category": {
+          "enum": [
+            "algorithms",
+            "data-structures",
+            "systems",
+            "operating-systems",
+            "networking",
+            "compilers",
+            "databases",
+            "low-level",
+            "creative-coding"
+          ]
+        },
+        "difficulty": {
+          "enum": ["beginner", "intermediate", "advanced", "expert"]
+        },
+        "languages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": ["go", "c", "rust", "python", "javascript"]
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 2, "maxLength": 32 }
+        },
+        "estimated_time": {
+          "description": "Minutes, or null when the author did not declare one. Null means unknown, never zero.",
+          "type": ["integer", "null"],
+          "minimum": 5,
+          "maximum": 6000
+        },
+        "package": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "format", "size", "sha256"],
+          "properties": {
+            "url": {
+              "description": "Relative to the catalog's own URL, or absolute when the catalog was generated with a base URL.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "format": { "const": "tar.gz" },
+            "size": {
+              "description": "Compressed package size in bytes.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

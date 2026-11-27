@@ -1,6 +1,6 @@
 # ADR-006: Local workspace and storage model
 
-**Status:** Proposed
+**Status:** Proposed — §6 (macOS path choice) superseded by [ADR-010](ADR-010-platform-native-data-directories.md)
 **Date:** 2026-11-26
 
 ## Context

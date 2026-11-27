@@ -17,6 +17,7 @@ An ADR is never edited to change its decision. A changed mind gets a new ADR tha
 | [007](ADR-007-runner-architecture.md) | Runner architecture | Proposed |
 | [008](ADR-008-execution-security-model.md) | Initial execution security model | Proposed |
 | [009](ADR-009-runner-result-contract.md) | Runner result contract | Proposed |
+| [010](ADR-010-platform-native-data-directories.md) | Platform-native data directories | Accepted — supersedes ADR-006 §6 (macOS) |
 
 ADR-009 is an addition to the requested set: it resolves an ambiguity in the Master Brief, which requires runners to "collect output and report results" without defining what a result *is*. Without it, each runner invents its own shape and `pantheon test` output becomes inconsistent across languages.
 

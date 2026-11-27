@@ -56,74 +56,85 @@ There is no server. Distribution is a static HTTPS origin (initially GitHub Rele
 
 ## 3. Core package layout
 
+As implemented in Phase 03. Packages marked *(pending)* are designed but deliberately absent until the milestone that needs them; creating them empty would be an abstraction without a caller.
+
 ```
 pantheon/
-├── cmd/
-│   └── pantheon/
-│       └── main.go              # thin: build info, call internal/cli.Execute
+├── cmd/pantheon/main.go     # entry point: version stamping and the exit code, nothing else
+├── assets/                  # embedded copies of the published JSON Schemas (digest-pinned)
+│   └── schemas/
 ├── internal/
-│   ├── cli/                     # Cobra commands, one file per verb
-│   ├── tui/                     # Bubble Tea program and views
-│   ├── ui/                      # design system
-│   │   └── theme/               # palette, capability detection, styles
-│   ├── catalog/                 # fetch, parse, validate, reconcile catalog
-│   ├── challenge/               # SPEC model: manifest structs + validation
-│   ├── package/                 # download, SHA-256, safe tar.gz extraction
-│   ├── workspace/               # lifecycle, pinning, file safety
-│   ├── runner/                  # registry + Runner interface + Result model
-│   │   ├── exec/                # the ONLY os/exec caller
-│   │   ├── golang/  c/  rust/  python/  javascript/
-│   ├── store/                   # SQLite: schema, migrations, queries
-│   ├── config/                  # user configuration resolution
-│   └── paths/                   # XDG directory resolution
-├── docs/
-└── go.mod
+│   ├── app/                 # runtime wiring: paths + config + store + theme
+│   ├── cli/                 # Cobra commands, flag parsing, human output
+│   ├── buildinfo/           # version, commit, build date, runtime
+│   ├── config/              # configuration loading, validation, editor resolution
+│   ├── paths/               # per-platform directory resolution (ADR-010)
+│   ├── challenge/           # Specification 1.0: models, YAML, schema + semantic validation
+│   ├── catalog/             # distribution index: models, loading, schema validation
+│   ├── store/               # SQLite: schema, migrations, repositories
+│   ├── workspace/           # workspace state file and path rules
+│   ├── security/            # path containment primitives
+│   ├── runner/              # Runner interface, Result, Registry (no implementations yet)
+│   ├── ui/                  # design system: themes, capability detection
+│   └── tui/                 # (pending) Bubble Tea frontend
+└── docs/
 ```
-
-Rationale for `internal/`: nothing here is a public Go API. Pantheon's public contract is its **CLI, its on-disk formats, and the Challenge Specification** — not importable packages. Keeping everything under `internal/` makes that explicit and preserves freedom to refactor.
 
 ### Package responsibilities
 
 | Package | Responsibility | Must not |
 | --- | --- | --- |
-| `cmd/pantheon` | Process entry, exit codes | Contain logic |
-| `cli` | Flag parsing, verb dispatch, human output | Execute processes; own domain rules |
-| `tui` | Interactive browsing and session state | Print to stdout outside the Tea program |
-| `ui/theme` | Palette, styling, color capability detection | Contain business logic |
-| `catalog` | Read/validate catalog, compute what is missing locally | Download packages |
-| `challenge` | The manifest model and its validation | Know about runners or SQLite |
-| `package` | Fetch, verify, extract archives safely | Decide where a workspace goes |
-| `workspace` | Create/pin/inspect workspaces, copy starters | Run tests |
-| `runner` | Language abstraction, registry, result model | Own process primitives |
-| `runner/exec` | Timeout, output caps, env allowlist, working dir | Know what language it runs |
-| `store` | Persistence and migrations | Hold user source code |
-| `config`, `paths` | Resolve locations and settings | Depend on anything above them |
+| `cmd/pantheon` | Process entry, exit code | Contain logic |
+| `app` | Compose paths, config, storage and theme into one runtime | Own domain rules or parse command lines |
+| `cli` | Flags, verb dispatch, output | Execute processes; open a database directly |
+| `buildinfo` | Version metadata injected by `-ldflags` | Import anything in the project |
+| `config` | Load and validate `config.yaml`, resolve the editor | Touch the filesystem outside its own file |
+| `paths` | Resolve base directories per platform and override | Create directories silently |
+| `challenge` | Parse and validate a manifest against spec 1.0 | Know about runners, storage or the network |
+| `catalog` | Model and load the distribution index | Download packages or decide where they go |
+| `store` | Persist structured state; run migrations | Store user source code |
+| `workspace` | Own the workspace state file and path rules | Copy starters or run tests |
+| `security` | Containment checks for untrusted paths | Decide policy; callers do |
+| `runner` | Runner contract, result model, registry | Be imported by `store` or `challenge` |
+| `ui` | Semantic styles and colour capability detection | Contain business logic |
+| `tui` *(pending)* | Interactive frontend | Print outside the Tea program |
+| `assets` | Embed the published schemas | Be modified at runtime |
 
----
+Two deliberate deviations from the phase-03 suggested structure:
+
+- **`store`, not `storage`.** ADR-006 and this document already name it `store`, and the on-disk contract is the part that must not drift. Renaming a package is cosmetic; renaming a persisted concept is not.
+- **`app` exists; `tui` does not yet.** The application layer became real in this phase because every command needs the same bootstrap. The TUI has no call site, so it stays a documented placeholder rather than a package of dead code.
 
 ## 4. Dependency rules
 
 **Direction of dependency is one-way and downward.** A lower layer never imports a higher one.
 
 ```
-  cmd/pantheon
-        │
-        ▼
-   internal/cli ──────────────────────────────────────────┐
-        │                                                 │
-        ├──► internal/tui ──► internal/ui/theme           │
-        ├──► internal/catalog ──► internal/package ──┐    │
-        ├──► internal/workspace ─────────────────────┤    │
-        ├──► internal/runner ──► internal/runner/exec│    │
-        ├──► internal/store                          │    │
-        └──► internal/config ──► internal/paths      │    │
-                                 │                   │    │
-                                 ▼                   ▼    │
-                          internal/challenge ◄────────────┘
-                                 │
-                                 ▼
-                          internal/paths
+                          cmd/pantheon
+                               │
+                               ▼
+                            internal/cli ────────────────┐
+                               │                         │
+                               ├──► internal/app ────────┤
+                               │        │                │
+                               │        ├──► config ──► paths
+                               │        ├──► store
+                               │        ├──► catalog ──► challenge
+                               │        └──► ui
+                               │                         │
+                               ├──► internal/workspace ──┤
+                               ├──► internal/runner      │
+                               │    (pending: exec, impls)
+                               └──► internal/security ◄──┤
+                                                        ▼
+                                              internal/challenge
+                                                        │
+                                                        ▼
+                                                   assets (schemas)
 ```
+
+Arrows are imports, and they only ever point down. A lower layer never imports a
+higher one, and no layer imports `cli`.
 
 ### Hard rules
 
@@ -225,10 +236,13 @@ Two properties matter here:
 
 ## 7. On-disk layout
 
-Follows the XDG Base Directory specification, with platform overrides for macOS and Windows.
+Resolved per platform: XDG on Linux, `Application Support` on macOS,
+`LOCALAPPDATA` on Windows. See [ADR-010](adr/ADR-010-platform-native-data-directories.md).
+The relative structure below is identical on every platform.
 
 ```
-$XDG_DATA_HOME/pantheon/          # default: ~/.local/share/pantheon
+<data>/pantheon/                  # Linux: ~/.local/share/pantheon
+                                  # macOS: ~/Library/Application Support/pantheon
 ├── catalog/
 │   └── catalog.json              # last known good, plus ETag sidecar
 ├── cache/
@@ -241,8 +255,8 @@ $XDG_DATA_HOME/pantheon/          # default: ~/.local/share/pantheon
 │       └── <starter tree>
 └── pantheon.db                    # SQLite
 
-$XDG_CONFIG_HOME/pantheon/config.toml   # theme, editor hint, runner prefs
-$XDG_CACHE_HOME/pantheon/               # downloads in flight, logs
+<config>/config.yaml              # YAML, not TOML: one fewer parser dependency
+<cache>/                          # downloads in flight, logs
 ```
 
 Notes:
@@ -308,7 +322,19 @@ Explicitly **not** designed now: accounts, profiles, remote evaluation, communit
 
 ---
 
-## 11. Non-goals for v1
+## 11. Implementation status
+
+| Area | State after Phase 03 |
+| --- | --- |
+| CLI surface | All nine verbs exist. `version`, `config`, `explore`, `history`, `help` are functional; `start`, `test`, `today`, `sync` exit with code 3 and name the missing component. |
+| Configuration | Loading, validation, provenance, editor resolution, documented defaults. |
+| Storage | SQLite with one migration; tables for challenges, versions, workspaces, progress, sessions, attempts, preferences. |
+| Manifest support | YAML, JSON Schema 2020-12, and semantic validation matching the published contract. |
+| Catalog | Models, schema validation, local-file loading, spec-version filtering. Remote fetching is refused explicitly. |
+| Runners | Interface and registry only. No implementation, therefore `test` cannot run. |
+| TUI | Not started. `cli` never imports it. |
+
+## 12. Non-goals for v1
 
 - No HTTP API, no server component.
 - No plugin loading via `plugin` or dynamic linking.

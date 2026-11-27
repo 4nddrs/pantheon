@@ -26,3 +26,7 @@ coverage.html
 
 # Tooling
 .goreleaser.local.yaml
+
+# Local development scratch (see docs/DEVELOPMENT.md)
+.tmp/
+coverage.out

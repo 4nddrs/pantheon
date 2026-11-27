@@ -1,0 +1,32 @@
+# Deliberately small. A linter that reports style opinions gets ignored; one that
+# reports correctness problems gets fixed.
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gocritic
+    - depguard
+    - misspell
+    - unconvert
+
+issues:
+  exclude-use-default: false
+
+linters-settings:
+  depguard:
+    rules:
+      main:
+        deny:
+          - pkg: os/exec
+            desc: >-
+              Only internal/runner/exec may start processes (ADR-007). Use the
+              execution seam so timeouts, output caps, and future isolation are
+              implemented once.
+        files:
+          - "!**/internal/runner/exec/**"
