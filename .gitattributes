@@ -1,0 +1,16 @@
+# Normalise line endings. Without this, a Windows checkout converts the embedded
+# JSON schemas to CRLF, their bytes change, and the digest-pin test fails — a
+# failure that has nothing to do with the change being tested.
+* text=auto
+
+*.go      text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.mod     text eol=lf
+*.sum     text eol=lf
+*.sql     text eol=lf
+
+*.png     binary
+*.gz      binary

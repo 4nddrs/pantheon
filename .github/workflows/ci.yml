@@ -42,17 +42,19 @@ jobs:
 
       # Replaces the golangci-lint depguard rule with something that cannot drift
       # with a toolchain version: the rule is the grep, not a config file.
-      # Challenge code is executed only through internal/runner/exec (ADR-007);
-      # internal/editor is the single exemption, for the user's editor.
-      - name: os/exec only in the seam and the editor
+      #
+      # The rule is about *starting* a process. exec.LookPath is allowed anywhere:
+      # resolving a program on PATH is not execution, and internal/app needs it to
+      # resolve the user's editor.
+      - name: Processes start only in the seam and the editor
         run: |
           set -euo pipefail
-          offenders="$(grep -rl '"os/exec"' --include='*.go' . \
+          offenders="$(grep -rn --include='*.go' -E '\bexec\.(Command|CommandContext)\(' . \
             | grep -v '^./internal/runner/exec/' \
             | grep -v '^./internal/editor/' \
-            | grep -v '_test.go$' || true)"
+            | grep -v '_test\.go:' || true)"
           if [ -n "$offenders" ]; then
-            echo "::error::os/exec imported outside internal/runner/exec and internal/editor:"
+            echo "::error::exec.Command outside internal/runner/exec and internal/editor:"
             echo "$offenders"
             exit 1
           fi
