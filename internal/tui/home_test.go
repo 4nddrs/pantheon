@@ -150,34 +150,48 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 	if strings.Contains(strings.ToLower(view), "streak") {
 		t.Errorf("the header must not show a streak:\n%s", view)
 	}
-	if !strings.Contains(view, "this week") {
-		t.Errorf("the activity histogram should be labelled:\n%s", view)
+	// The header carries the mark and a greeting; the recent line is the only
+	// activity, and it is one line.
+	if !strings.Contains(view, "recent") {
+		t.Errorf("the recent line should be present:\n%s", view)
 	}
 }
 
-// TestBrowsingSwapsTheSidePane: the right pane follows the keyboard — the session
-// log at rest, the preview while a challenge is under the cursor.
-func TestBrowsingSwapsTheSidePane(t *testing.T) {
-	svc := fakeService{catalog: sampleCatalog()}
+// TestBrowsingSelectsAChallenge: the list is navigable with j/k, and Enter opens
+// the selected challenge instead of the active workspace.
+func TestBrowsingSelectsAChallenge(t *testing.T) {
+	requests := []string{}
+	svc := fakeService{catalog: sampleCatalog(), detailRequests: &requests}
 	model := newTestModelAt(t, svc, fixedDate())
-	model = resize(model, 120, 44)
+	model = resize(model, 120, 34)
 	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
 
-	if !strings.Contains(model.View(), "SESSION LOG") {
-		t.Fatalf("at rest the side pane should be the session log:\n%s", model.View())
+	if model.nextCursor != -1 {
+		t.Fatalf("nothing should be selected before browsing")
 	}
 
 	model = press(model, "j")
-	view := model.View()
-	if !strings.Contains(view, "PREVIEW") {
-		t.Errorf("browsing should swap the side pane for the preview:\n%s", view)
+	if model.nextCursor != 0 {
+		t.Fatalf("j should select the first row, got %d", model.nextCursor)
 	}
-	if !strings.Contains(view, "GO") || !strings.Contains(view, "~") {
-		t.Errorf("the preview should carry the challenge metadata:\n%s", view)
+	if !strings.Contains(model.View(), "▸") {
+		t.Errorf("the selected row should carry its marker")
 	}
 
+	next, cmd := model.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	model = next.(*Model)
+	if cmd == nil {
+		t.Fatal("enter on a selection should open the challenge")
+	}
+	var messages []tea.Msg
+	drain(cmd, &messages)
+	if len(requests) != 1 {
+		t.Fatalf("expected one detail request, got %v", requests)
+	}
+
+	// Escape clears the selection, so Enter resumes the active challenge again.
 	model = pressSpecial(model, tea.KeyEsc)
-	if !strings.Contains(model.View(), "SESSION LOG") {
-		t.Errorf("escape should clear the selection and restore the log")
+	if model.nextCursor != -1 {
+		t.Errorf("escape should clear the selection")
 	}
 }

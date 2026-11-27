@@ -103,35 +103,35 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
     ◇ PANTHEON  0.1.0
      1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
     ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
-    ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
-    ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      1 open  ·  0 done
-    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  10 runs this week
+    ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗
+    ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║
+    ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║
+    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║
     ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
     ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
     ◇  CODE FOR THE LOVE OF IT.
 
-    ╭─ ACTIVE CHALLENGE ───────────────────────────────────────────────────────────────────────────────────────────╮
-    │ ◇ build-your-own-grep                                                                                        │
-    │ GO  ·  INTERMEDIATE  ·  ~2H                                                                                  │
-    │                                                                                                              │
-    │ Implement the matching core of grep - literal and regular-expression search across lines, with               │
-    │ case-insensitive and inverted matching.                                                                      │
-    │ │░░░░░░░░░░░░░░░░░░│  0/10  ·  28m ago                                                                       │
-    │                                                                                                              │
-    │  enter  open workspace      e editor   t tests   s switch                                                    │
-    ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+    Good evening.
 
-    ╭─ MORE CHALLENGES ───────────────────────────────────╮  ╭─ SESSION LOG ───────────────────────────────────────╮
-    │   build-your-own-shell                     GO · ~3H │  │ tests ran · 0/10                            28m ago │
-    │                                                     │  │ tests ran · 0/10                            58m ago │
-    │   implement-a-hashmap                   GO · ~1H30M │  │ tests ran · 0/10                             2h ago │
-    │                                                     │  │ tests ran · 0/10                             3h ago │
-    │                                                     │  │ tests ran · 0/10                             3h ago │
-    │                                                     │  │ tests ran · 0/10                             3h ago │
-    ╰─────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────────────╯
+    ACTIVE CHALLENGE
+    ▎ ◇ build-your-own-grep
+    ▎ GO  ·  INTERMEDIATE  ·  ~2H
+    ▎ │░░░░░░░░░░░░░░░░░░│  0/10  ·  39m ago
+    ▎
+    ▎  enter  open workspace
 
-     NORMAL  HOME  3 CHALLENGES                                               1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT
+    MORE CHALLENGES
+      build-your-own-shell                      GO · ~3H
+      implement-a-hashmap                       GO · ~1H30M
+
+    recent  tests ran  0/10  ·  39m ago
+
+
+
+
+
+
+     NORMAL  HOME  3 CHALLENGES                                                           1-5 VIEWS  ? HELP  Q QUIT
 ```
 
 ### Explore

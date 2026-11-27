@@ -52,10 +52,8 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 	for _, text := range []string{
 		"CODE FOR THE LOVE OF IT.",
 		"Good morning.",
-		"What are we building today?",
 		"READY TO BUILD",
 		want.ID,
-		want.Description,
 		"start",
 	} {
 		if !strings.Contains(view, text) {
@@ -72,10 +70,9 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 	}
 
 	wordmarkAt := strings.Index(view, "CODE FOR THE LOVE OF IT.")
-	questionAt := strings.Index(view, "What are we building today?")
 	cardAt := strings.Index(view, "READY TO BUILD")
-	if wordmarkAt < 0 || questionAt < 0 || cardAt < 0 || !(wordmarkAt < questionAt && questionAt < cardAt) {
-		t.Errorf("order should be welcome, question, card:\n%s", view)
+	if wordmarkAt < 0 || cardAt < 0 || wordmarkAt > cardAt {
+		t.Errorf("order should be welcome, then the focused challenge:\n%s", view)
 	}
 }
 

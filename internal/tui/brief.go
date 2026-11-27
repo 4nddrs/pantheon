@@ -183,3 +183,10 @@ func (m *Model) briefContent(width int) string {
 	}
 	return body
 }
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}

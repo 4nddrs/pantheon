@@ -60,7 +60,6 @@ type Model struct {
 	// selection, which keeps Enter as "resume". gridShown records whether the list
 	// was on screen at the last render, so Enter never acts on an invisible row.
 	nextCursor int
-	gridShown  bool
 
 	// sized is false until the terminal has told us its real dimensions. Painting
 	// a guessed 80x24 frame into a terminal of another size makes the renderer's
@@ -678,7 +677,7 @@ func (m *Model) hintPairs() [][2]string {
 	}
 	switch m.screen {
 	case screenHome:
-		return [][2]string{{"1-5", "views"}, {"j/k", "browse"}, {"?", "help"}, {"q", "quit"}}
+		return [][2]string{{"1-5", "views"}, {"?", "help"}, {"q", "quit"}}
 	case screenExplore:
 		return [][2]string{{"/", "search"}, {"f", "filter"}, {"?", "help"}}
 	case screenDetail:

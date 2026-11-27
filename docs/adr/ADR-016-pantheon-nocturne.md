@@ -180,6 +180,11 @@ Markdown view and j/k scrolling, the environment and last run on the right. Copy
 dropped the exam register — "0 of 10 checks green", "last run 12m ago" — without
 hiding a failure.
 
+An eighth pass took the home screen back to almost nothing: the mark, a greeting, the
+challenge in focus marked by one accent gutter, a compact list of the others, and a
+single recent line. The boxes, the session panes and the header metrics were removed.
+Minimalism is the feature; History keeps the record, so Home does not have to.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 

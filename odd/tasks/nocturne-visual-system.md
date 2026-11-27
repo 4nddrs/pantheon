@@ -174,3 +174,10 @@ selected challenge, and escape restores it.
 The four-column gutter stayed; the 120-column page cap and its centring did not. On a
 184-column terminal that cap left 32 empty columns on each side, which reads as waste,
 not as air. Panels use the width; prose keeps a 110-column measure inside them.
+
+### Revision — minimal home
+
+Boxes, session panes and header metrics removed. Home is the mark, a greeting, the
+challenge in focus behind a single accent gutter, a compact list of the others (fixed
+name column, metadata after two spaces), one recent line, and a three-hint status bar.
+History keeps the record; Home does not have to.

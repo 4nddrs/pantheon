@@ -61,9 +61,8 @@ Six screens, one frame, keyboard only.
 
 The interface is a full-screen terminal environment: the page is painted in the
 theme's own colour, violet structure and pink interaction frame the content, and a
-status bar names the mode, the section and the shortcuts that fit. Home shows the
-workshop at a glance — the mark, the active challenge with its files and real
-progress, other challenges to switch to, and a short session log. From 100 columns the list screens split into a list pane
+status bar names the mode, the section and the shortcuts that fit. Home is quiet: the mark, the challenge in focus with its real progress, and a compact
+list of the others. From 100 columns the list screens split into a list pane
 and a detail pane — explore and history alike — and narrow terminals collapse to one
 column. The tabs carry their number: `1`–`5` switch views. Every shortcut is
 drawn as a keycap, every selection is a filled row, and every classification is a
