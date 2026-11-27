@@ -83,12 +83,14 @@ screen. The frames below are captured at 100×32.
 
 Every screen lives in the same shell: the mark and version at the top, the five
 primary sections, one hairline, the content, and a status bar that names the mode,
-the section and the shortcuts that fit. Panels are the only box; the page background
-belongs to your terminal.
+the section and the shortcuts that fit. Panels are the only box, and the page itself
+is painted in the theme's colour — with colour off, the page is left to the
+terminal.
 
-The wordmark draws itself once, in about 270ms, unless `PANTHEON_NO_ANIMATION` is
-set. Colour degrades from true colour to 256, to 16, to none; Unicode degrades to
-ASCII (`+ - |`, `*`). Neither changes the layout.
+The default palette is Catppuccin Mocha; `theme:` switches to nocturne, frost, earth,
+mono or the terminal's own colours. The wordmark draws itself once, in about 270ms,
+unless `PANTHEON_NO_ANIMATION` is set. Colour degrades from true colour to 256, to 16,
+to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
 ### Home
 

@@ -64,8 +64,8 @@ func TestThemeWithColorEmitsEscapeSequences(t *testing.T) {
 
 func TestUnknownThemeFallsBackAndSaysSo(t *testing.T) {
 	theme := NewTheme("solarized-something", false)
-	if theme.Name != "nocturne" {
-		t.Errorf("name = %q, want nocturne", theme.Name)
+	if theme.Name != "catppuccin" {
+		t.Errorf("name = %q, want catppuccin", theme.Name)
 	}
 	if !theme.Fallback {
 		t.Error("an unknown theme must be reported as a fallback rather than silently substituted")
@@ -88,10 +88,9 @@ func TestKnownThemesDoNotReportFallback(t *testing.T) {
 // configuration written against an earlier name must still load.
 func TestAliasesKeepOldConfigurationsWorking(t *testing.T) {
 	aliases := map[string]string{
-		"default":    "nocturne",
-		"nord":       "frost",
-		"catppuccin": "nocturne",
-		"gruvbox":    "earth",
+		"default": "catppuccin",
+		"nord":    "frost",
+		"gruvbox": "earth",
 	}
 	for name, want := range aliases {
 		theme := NewTheme(name, false)

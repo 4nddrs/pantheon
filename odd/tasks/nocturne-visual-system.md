@@ -74,3 +74,19 @@ project exists to avoid.
 surface everywhere; forcing it would override the user's terminal, break under
 `NO_COLOR`, and leave seams wherever a nested style resets. Borders and filled chrome
 carry the identity instead; ADR-016 records the reasoning and the alternative.
+
+## Revision — full screen and Catppuccin
+
+The first pass left the page background to the terminal and shipped Nocturne as the
+default. After using it, the maintainer asked for the opposite on both counts:
+
+- **Full screen.** `ui.Theme.Backdrop` pads the frame to the terminal size and fills
+  every cell with the theme's page colour, re-applying the fill after every nested
+  style reset. Verified by parsing a tmux capture of an 80×24 pane: 740 printable
+  cells, 0 with the default background. Pipelines, `NO_COLOR` and the terminal-native
+  theme still get no paint.
+- **Catppuccin Mocha is the default**, as a real theme (base `#1E1E2E`, mauve
+  structure, pink interaction, lavender emphasis). `nocturne` stays available and
+  `default` resolves to `catppuccin`.
+
+ADR-016 carries the revision; the earlier decision is recorded, not erased.

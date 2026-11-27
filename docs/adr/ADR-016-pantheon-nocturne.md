@@ -129,6 +129,23 @@ wordmark appears on the landing screen only.
 - Legacy theme names keep working through aliases; `ThemeNames()` lists the canonical
   five.
 
+## Revision — full screen, Catppuccin palette (same day)
+
+Two decisions above were reversed after seeing the result in a real terminal:
+
+- **The page background is painted.** `Theme.Backdrop` fills every cell with the
+  theme's page colour, pads the frame to the terminal size, and re-applies the fill
+  after every nested style reset so no cell is left transparent. The screen is the
+  product, not a framed document on someone else's canvas. Pipelines, `NO_COLOR` and
+  the terminal-native theme still get no paint.
+- **Catppuccin Mocha is the default palette.** After using Nocturne, the maintainer
+  asked for the Catppuccin family: base `#1E1E2E`, mauve structure, pink interaction,
+  lavender emphasis. `catppuccin` is now a real theme and the default; `nocturne`
+  remains available, and `default` resolves to `catppuccin`.
+
+The shell, components, capability ladder and the "no state by hue alone" rule are
+unchanged.
+
 ## Status
 
 Accepted. Phases A (foundation) and B (home) of the design brief are implemented and

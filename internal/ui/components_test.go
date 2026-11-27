@@ -148,3 +148,55 @@ func TestTwoColumnAlignsTheRightEdge(t *testing.T) {
 		t.Errorf("the right column should end the line: %q", line)
 	}
 }
+
+// TestBackdropFillsTheScreen is the full-screen guarantee: every line carries the
+// page colour, every line is exactly the terminal width, and the frame is padded
+// to the terminal height so the environment has no transparent gaps.
+func TestBackdropFillsTheScreen(t *testing.T) {
+	theme := NewThemeProfile("catppuccin", ProfileTrueColor)
+	bg := "\x1b[48;2;30;30;46m"
+
+	frame := theme.Accent("first") + "\n" + theme.Muted("second")
+	out := theme.Backdrop(20, 5, frame)
+
+	lines := strings.Split(out, "\n")
+	if len(lines) != 5 {
+		t.Fatalf("backdrop produced %d lines, want 5", len(lines))
+	}
+	for i, line := range lines {
+		if !strings.HasPrefix(line, bg) {
+			t.Errorf("line %d does not start with the page colour: %q", i, line)
+		}
+		if got := visibleRunes(line); got != 20 {
+			t.Errorf("line %d is %d columns, want 20", i, got)
+		}
+		// A reset is allowed only at the end of the line, or when the fill is
+		// restored immediately: anything else is a hole in the surface.
+		body := strings.TrimSuffix(line, "\x1b[0m")
+		for rest := body; ; {
+			index := strings.Index(rest, "\x1b[0m")
+			if index < 0 {
+				break
+			}
+			rest = rest[index+len("\x1b[0m"):]
+			if !strings.HasPrefix(rest, bg) {
+				t.Fatalf("line %d resets the background without restoring it: %q", i, line)
+			}
+		}
+	}
+}
+
+// TestBackdropLeavesColourlessOutputAlone: a pipe, NO_COLOR, or the
+// terminal-native theme must not emit background escapes.
+func TestBackdropLeavesColourlessOutputAlone(t *testing.T) {
+	frame := "one\ntwo"
+
+	for _, theme := range []Theme{
+		NewThemeProfile("catppuccin", ProfileAscii),
+		NewThemeProfile("terminal", ProfileTrueColor),
+	} {
+		if got := theme.Backdrop(40, 10, frame); got != frame {
+			t.Errorf("%s painted a backdrop: %q", theme.Name, got)
+		}
+	}
+}

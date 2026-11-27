@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/4nddrs/pantheon/internal/app"
+	"github.com/4nddrs/pantheon/internal/config"
 	"github.com/4nddrs/pantheon/internal/ui"
 )
 
@@ -255,8 +256,8 @@ func TestConfigJSONIsMachineReadable(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("output is not valid JSON: %v\n%s", err, out)
 	}
-	if report.Theme != "default" {
-		t.Errorf("theme = %q", report.Theme)
+	if report.Theme != config.DefaultTheme {
+		t.Errorf("theme = %q, want %q", report.Theme, config.DefaultTheme)
 	}
 	if report.Paths["storage"] == "" {
 		t.Error("the storage path should be reported")

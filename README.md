@@ -59,16 +59,18 @@ Six screens, one frame, keyboard only.
 `e` explore · `t` today · `w` continue · `H` history · `j/k` move · `enter` open ·
 `?` all shortcuts · `q` back · `ctrl+c` quit.
 
-The interface is **Pantheon Nocturne**: violet structure, pink interaction, a
-persistent navigation, bordered panels, and a status bar that names the mode, the
-section and the shortcuts that fit. The wordmark draws itself once, in about 270ms,
-unless `PANTHEON_NO_ANIMATION` is set. Colour degrades from true colour to 256, to 16,
-to none, and Unicode to plain ASCII — the layout is the same at every step. See
+The interface is a full-screen terminal environment: the page is painted in the
+theme's own colour, violet structure and pink interaction frame the content, and a
+status bar names the mode, the section and the shortcuts that fit. The wordmark draws
+itself once, in about 270ms, unless `PANTHEON_NO_ANIMATION` is set. Colour degrades
+from true colour to 256, to 16, to none, and Unicode to plain ASCII — and when colour
+is off, the page is left to the terminal instead of being painted. See
 [ADR-016](docs/adr/ADR-016-pantheon-nocturne.md).
 
-Themes: **nocturne** (default), **frost**, **earth**, **mono**, and **terminal** —
-which uses your terminal's own sixteen colours. Earlier names (`default`, `nord`,
-`catppuccin`, `gruvbox`) still load as aliases. Set `theme` in the configuration file.
+Themes: **catppuccin** (default), **nocturne**, **frost**, **earth**, **mono**, and
+**terminal** — which uses your terminal's own sixteen colours. Earlier names
+(`default`, `nord`, `gruvbox`) still load as aliases. Set `theme` in the
+configuration file.
 
 Three capabilities degrade explicitly rather than silently:
 `NO_COLOR` or a pipe removes colour, `PANTHEON_ASCII=1` (or a non-UTF-8 locale)

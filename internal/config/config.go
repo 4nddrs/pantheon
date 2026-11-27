@@ -18,7 +18,7 @@ import (
 )
 
 // DefaultTheme is used when the configuration does not name one.
-const DefaultTheme = "default"
+const DefaultTheme = "catppuccin"
 
 // KnownLanguages is the closed vocabulary of language identifiers accepted by
 // Challenge Specification 1.0. Keeping it here means a typo in the
@@ -229,8 +229,9 @@ func DefaultFileContents() string {
 	return `# Pantheon configuration.
 # Every key is optional; the values below are the defaults.
 
-# Colour palette. Unknown values fall back to the default theme.
-theme: default
+# Colour palette: catppuccin, nocturne, frost, earth, mono, terminal.
+# Unknown values fall back to catppuccin.
+theme: catppuccin
 
 # Editor command used by ` + "`pantheon start`" + `.
 # Leave empty to use $VISUAL, then $EDITOR, then the first of

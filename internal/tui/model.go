@@ -416,7 +416,7 @@ func (m *Model) View() string {
 	chrome += m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n"
 
 	body = indentBlock(fitLines(body, available), 3)
-	return chrome + body + "\n" + status
+	return m.theme.Backdrop(m.width, m.height, chrome+body+"\n"+status)
 }
 
 // navTabs is the primary navigation. Settings is present but disabled until the
@@ -620,9 +620,10 @@ func (m *Model) viewStatus() string {
 	return m.theme.StatusBar(m.width, left, right)
 }
 
-// contentWidth is the column budget: capped at 92 so a wide terminal does not
-// stretch a paragraph into an unreadable line.
-func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 92) }
+// contentWidth is the column budget. It grows with the terminal up to 120: a
+// full-screen environment should use the screen, but a paragraph stretched across
+// 200 columns is still unreadable.
+func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 120) }
 
 func (m *Model) margin() string { return "" }
 

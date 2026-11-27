@@ -117,6 +117,33 @@ type Palette struct {
 // palettes are the shipped themes. Nocturne is the identity: a dark violet
 // environment where violet carries structure and pink carries interaction.
 var palettes = map[string]Palette{
+	"catppuccin": {
+		Background:      "#1E1E2E",
+		Surface:         "#181825",
+		SurfaceElevated: "#313244",
+		SurfaceSubtle:   "#29293D",
+
+		Primary:        "#CBA6F7",
+		PrimaryMuted:   "#7A5FA8",
+		Secondary:      "#F5C2E7",
+		SecondaryMuted: "#A87A9A",
+		Lavender:       "#B4BEFE",
+
+		TextPrimary:   "#CDD6F4",
+		TextSecondary: "#BAC2DE",
+		TextMuted:     "#A6ADC8",
+		TextDisabled:  "#6C7086",
+
+		Border:        "#45475A",
+		BorderSubtle:  "#313244",
+		BorderFocused: "#CBA6F7",
+		BorderActive:  "#B4BEFE",
+
+		Success: "#A6E3A1",
+		Warning: "#F9E2AF",
+		Error:   "#F38BA8",
+		Info:    "#89B4FA",
+	},
 	"nocturne": {
 		Background:      "#191827",
 		Surface:         "#211F32",
@@ -258,15 +285,14 @@ var palettes = map[string]Palette{
 // themeAliases keep configuration written against earlier theme names working.
 // They are compatibility, not identity: the canonical set is ThemeNames.
 var themeAliases = map[string]string{
-	"default":    "nocturne",
-	"nord":       "frost",
-	"catppuccin": "nocturne",
-	"gruvbox":    "earth",
+	"default": "catppuccin",
+	"nord":    "frost",
+	"gruvbox": "earth",
 }
 
 // ThemeNames lists the shipped themes, in menu order.
 func ThemeNames() []string {
-	return []string{"nocturne", "frost", "earth", "mono", "terminal"}
+	return []string{"catppuccin", "nocturne", "frost", "earth", "mono", "terminal"}
 }
 
 // Theme renders styled text. When Profile is Ascii every method returns its input
@@ -307,8 +333,8 @@ func NewThemeProfile(name string, profile Profile) Theme {
 	palette, ok := palettes[resolved]
 	fallback := !ok
 	if fallback {
-		palette = palettes["nocturne"]
-		resolved = "nocturne"
+		palette = palettes["catppuccin"]
+		resolved = "catppuccin"
 	}
 
 	// A per-theme renderer keeps two themes with different decisions usable in one
@@ -320,7 +346,7 @@ func NewThemeProfile(name string, profile Profile) Theme {
 		Name:     resolved,
 		Profile:  profile,
 		Color:    profile != ProfileAscii,
-		Fallback: fallback && name != "" && name != "default" && name != "nocturne",
+		Fallback: fallback && name != "" && name != "default" && name != "catppuccin",
 		Native:   resolved == "terminal",
 		palette:  palette,
 		renderer: renderer,

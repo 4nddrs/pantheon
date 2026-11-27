@@ -160,7 +160,7 @@ With no cached catalog the command says how to get one (`pantheon sync`, or
 
 | Key | Default | Purpose |
 | --- | --- | --- |
-| `theme` | `nocturne` | `nocturne`, `frost`, `earth`, `mono`, `terminal`; `default`, `nord`, `catppuccin` and `gruvbox` load as aliases |
+| `theme` | `catppuccin` | `catppuccin`, `nocturne`, `frost`, `earth`, `mono`, `terminal`; `default`, `nord` and `gruvbox` load as aliases |
 | `editor` | empty | Explicit command; empty falls back to `$VISUAL`, `$EDITOR`, then `nvim`/`vim`/`vi`/`nano` |
 | `challenge.source` | official | Absolute path to a `catalog.json`, or an **https** URL |
 | `cache.prune_after_days` | `0` | `0` disables pruning |
