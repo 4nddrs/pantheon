@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -13,6 +14,9 @@ import (
 // a challenge, install it, create a workspace, run the suite, fail it, fix it,
 // pass it, and find the record afterwards.
 func TestEndToEnd(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows execution is untested; see docs/SECURITY.md §4")
+	}
 	if testing.Short() {
 		t.Skip("end-to-end test builds Go code")
 	}

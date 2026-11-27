@@ -101,7 +101,9 @@ func ResolveFor(goos string, getenv func(string) string, home string) (Paths, er
 // xdgBase applies the XDG rule: a relative value is invalid and must be ignored
 // rather than silently resolved against the working directory.
 func xdgBase(value, home string, fallback ...string) string {
-	if value != "" && filepath.IsAbs(value) {
+	// XDG paths are POSIX: "/xdg/data" is absolute everywhere, even when this
+	// binary is running on Windows and filepath.IsAbs would say otherwise.
+	if strings.HasPrefix(value, "/") {
 		return value
 	}
 	return filepath.Join(append([]string{home}, fallback...)...)

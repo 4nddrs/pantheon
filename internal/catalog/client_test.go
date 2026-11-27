@@ -151,7 +151,7 @@ func TestFetchRejectsOversizedBody(t *testing.T) {
 }
 
 func TestBaseURL(t *testing.T) {
-	if got := BaseURL("/data/content/catalog.json"); got != "/data/content" {
+	if got := filepath.ToSlash(BaseURL("/data/content/catalog.json")); got != "/data/content" {
 		t.Errorf("local base = %q", got)
 	}
 	if got := BaseURL("https://example.org/repo/catalog.json"); got != "https://example.org/repo" {

@@ -152,8 +152,8 @@ func ValidateSource(source string) error {
 		}
 		return nil
 	}
-	if !filepath.IsAbs(source) {
-		return fmt.Errorf("challenge.source %q must be an absolute path or an http(s) URL", source)
+	if !strings.HasPrefix(source, "/") && !filepath.IsAbs(source) {
+		return fmt.Errorf("challenge.source %q must be an absolute path or an https URL", source)
 	}
 	if strings.ContainsAny(source, "\n\r") {
 		return fmt.Errorf("challenge.source must be a single line")

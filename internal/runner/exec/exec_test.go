@@ -5,13 +5,24 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
 
+// skipUnlessPOSIX marks tests that drive sh(1). Windows has no equivalent, and
+// rewriting them around cmd.exe would test a different program.
+func skipUnlessPOSIX(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("drives a POSIX shell; Windows is untested for execution")
+	}
+}
+
 func newExecutor(t *testing.T) *Executor {
 	t.Helper()
+	skipUnlessPOSIX(t)
 	sandbox := t.TempDir()
 	ex := New()
 	ex.SandboxDir = sandbox
