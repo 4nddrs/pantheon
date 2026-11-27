@@ -497,7 +497,7 @@ func (m *Model) View() string {
 		}
 	}
 
-	header := m.viewHeader()
+	header := indentBlock(m.viewHeader(), m.marginX())
 	tabs := m.viewTabs()
 	status := m.viewStatus()
 
@@ -510,7 +510,8 @@ func (m *Model) View() string {
 	if tabs != "" {
 		chrome += tabs + "\n"
 	}
-	chrome += m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n"
+	chrome += indentBlock(m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.contentWidth())),
+		m.marginX()) + "\n"
 
 	bodyLines := strings.Split(indentBlock(fitLines(body, available), m.marginX()), "\n")
 	for len(bodyLines) < available {
@@ -520,8 +521,12 @@ func (m *Model) View() string {
 		bodyLines = bodyLines[:available]
 	}
 
-	return m.theme.Backdrop(m.width, m.height,
-		chrome+strings.Join(bodyLines, "\n")+"\n"+status)
+	page := chrome + strings.Join(bodyLines, "\n") + "\n" +
+		indentBlock(status, m.marginX())
+
+	// One row of air above and below: the page sits inside the terminal instead of
+	// being pinned to its edges.
+	return m.theme.Backdrop(m.width, m.height, "\n"+page+"\n")
 }
 
 // navTabs is the primary navigation. Settings is present but disabled until the
@@ -568,7 +573,7 @@ func (m *Model) viewHeader() string {
 			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
 	}
 
-	gap := m.width - len([]rune(leftPlain)) - len([]rune(right)) - 1
+	gap := m.contentWidth() - len([]rune(leftPlain)) - len([]rune(right)) - 1
 	if gap < 1 {
 		return m.theme.Secondary(m.glyphs.Logo) + " " +
 			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
@@ -703,13 +708,13 @@ func (m *Model) viewStatus() string {
 
 	switch {
 	case m.err != nil:
-		return m.theme.StatusBar(m.width, left,
+		return m.theme.StatusBar(m.contentWidth(), left,
 			[]ui.StatusSegment{{Text: firstLine(m.err.Error()), Tone: ui.StatusError}})
 	case m.loading:
-		return m.theme.StatusBar(m.width, left,
+		return m.theme.StatusBar(m.contentWidth(), left,
 			[]ui.StatusSegment{{Text: m.spinner.View() + " working", Tone: ui.StatusInfo}})
 	case m.status != "" && time.Since(m.statusAt) < 8*time.Second:
-		return m.theme.StatusBar(m.width, left,
+		return m.theme.StatusBar(m.contentWidth(), left,
 			[]ui.StatusSegment{{Text: m.status, Tone: ui.StatusInfo}})
 	}
 
@@ -729,31 +734,38 @@ func (m *Model) viewStatus() string {
 	if m.width >= 110 && !hasQuit {
 		right = append(right, ui.StatusSegment{Text: "q quit", Tone: ui.StatusInfo})
 	}
-	return m.theme.StatusBar(m.width, left, right)
+	return m.theme.StatusBar(m.contentWidth(), left, right)
 }
 
-// contentWidth is the page: the terminal less its margin, capped at 120 columns.
+// pageMargin is the breath between the page and the terminal's edges. Content that
+// touches the frame reads as cramped even when it is correct.
+const pageMargin = 4
+
+// contentWidth is the page: the terminal less its margins, capped at 120 columns.
 // Beyond that the page is centred, because a paragraph stretched across 200
 // columns is unreadable and a card pinned to the left edge looks abandoned.
-func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 120) }
+func (m *Model) contentWidth() int {
+	return ui.Clamp(m.width-2*pageMargin, 20, 120)
+}
 
 // marginX is the left gutter that centres the page on a wide terminal.
 func (m *Model) marginX() int {
 	margin := (m.width - m.contentWidth()) / 2
-	if margin < 3 {
-		margin = 3
+	if margin < pageMargin {
+		margin = pageMargin
 	}
 	return margin
 }
 
-// bodyLines is the row budget between the rule and the status bar. Screens that
-// draw panes size them from this, so the layout fills the terminal at any height.
+// bodyLines is the row budget between the rule and the status bar, after the one-row
+// breath above and below the page. Screens that draw panes size them from this, so
+// the layout fills the terminal at any height.
 func (m *Model) bodyLines() int {
 	tabs := 0
 	if m.width >= 72 {
 		tabs = 1
 	}
-	available := m.height - 3 - tabs
+	available := m.height - 3 - tabs - 2
 	if available < 1 {
 		available = 1
 	}

@@ -150,7 +150,7 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 	if strings.Contains(strings.ToLower(view), "streak") {
 		t.Errorf("the header must not show a streak:\n%s", view)
 	}
-	if !strings.Contains(view, "last 7 days") {
+	if !strings.Contains(view, "runs this week") {
 		t.Errorf("the activity histogram should be labelled:\n%s", view)
 	}
 }
@@ -160,7 +160,7 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 func TestBrowsingSwapsTheSidePane(t *testing.T) {
 	svc := fakeService{catalog: sampleCatalog()}
 	model := newTestModelAt(t, svc, fixedDate())
-	model = resize(model, 120, 34)
+	model = resize(model, 120, 44)
 	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
 
 	if !strings.Contains(model.View(), "SESSION LOG") {

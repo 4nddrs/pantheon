@@ -157,7 +157,10 @@ func (m *Model) viewHome() string {
 	leftWidth := m.bannerWidth(width) + 2
 	header := left + "\n\n" + right
 	if width >= 100 && leftWidth+34+4 <= width {
-		header = ui.JoinColumns(left, leftWidth, 4, right)
+		// The side column is whatever the mark leaves, so it must be clipped to it
+		// rather than allowed to run into the page margin.
+		header = ui.JoinColumns(left, leftWidth, 4,
+			truncateLines(right, width-leftWidth-4, m.glyphs.Ellipsis))
 	}
 
 	// The focus follows the keyboard: browsing the list dims the card and lights the
@@ -180,6 +183,18 @@ func (m *Model) viewHome() string {
 		return ui.JoinVertical(header, card)
 	}
 	return ui.JoinVertical(header, card, grid)
+}
+
+// truncateLines clips a block to a width, line by line.
+func truncateLines(s string, width int, ellipsis string) string {
+	if width <= 0 {
+		return ""
+	}
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		lines[i] = ui.Truncate(line, width, ellipsis)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // banner is the landing mark: the largest wordmark the width can hold, revealed
@@ -224,13 +239,9 @@ func (m *Model) rhythmLine() string {
 		open++
 	}
 
-	parts := make([]string, 0, 3)
-	parts = append(parts, plural(open, "open", "open"))
-	parts = append(parts, plural(finished, "finished", "finished"))
-	if week := len(m.attemptsThisWeek()); week > 0 {
-		parts = append(parts, fmt.Sprintf("%d run%s this week", week, pluralS(week)))
-	}
-	return strings.Join(parts, "  "+m.glyphs.Dot+"  ")
+	// Short on purpose: the sparkline already carries the week's rhythm, and the
+	// side column is whatever the mark leaves.
+	return fmt.Sprintf("%d open  %s  %d done", open, m.glyphs.Dot, finished)
 }
 
 // plural renders "1 open" / "2 open"; label is invariant here, kept explicit.
@@ -287,9 +298,9 @@ func (m *Model) activityLine() string {
 		b.WriteString(theme.Lavender(bar))
 	}
 
-	label := "last 7 days"
+	label := fmt.Sprintf("%d run%s this week", len(days), pluralS(len(days)))
 	if peak == 0 {
-		label = "no attempts yet"
+		label = "no runs yet"
 	}
 	return b.String() + theme.Faint("  "+label)
 }

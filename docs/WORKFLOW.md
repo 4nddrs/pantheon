@@ -100,40 +100,38 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ### Home
 
 ```
-◇ PANTHEON  0.1.0
-    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
-   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
-   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      1 open  ·  0 finished  ·  10 runs this we
-   ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  last 7 days
-   ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
-   ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
-   ◇  CODE FOR THE LOVE OF IT.
+    ◇ PANTHEON  0.1.0
+     1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
+    ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
+    ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
+    ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      1 open  ·  0 done
+    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  10 runs this week
+    ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
+    ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
+    ◇  CODE FOR THE LOVE OF IT.
 
-   ╭─ ACTIVE CHALLENGE ─────────────────────────────────────────────────────────────────────────────────────────────╮
-   │ ◇ build-your-own-grep                                                                                          │
-   │ GO  ·  INTERMEDIATE  ·  ~2H                                                                                    │
-   │                                                                                                                │
-   │ Implement the matching core of grep - literal and regular-expression search across lines, with                 │
-   │ case-insensitive and inverted matching.                                                                        │
-   │                                                                                                                │
-   │ │░░░░░░░░░░░░░░░░░░│  0/10  ·  22m ago                                                                         │
-   │                                                                                                                │
-   │  enter  open workspace      e editor   t tests   s switch                                                      │
-   ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+    ╭─ ACTIVE CHALLENGE ───────────────────────────────────────────────────────────────────────────────────────────╮
+    │ ◇ build-your-own-grep                                                                                        │
+    │ GO  ·  INTERMEDIATE  ·  ~2H                                                                                  │
+    │                                                                                                              │
+    │ Implement the matching core of grep - literal and regular-expression search across lines, with               │
+    │ case-insensitive and inverted matching.                                                                      │
+    │                                                                                                              │
+    │ │░░░░░░░░░░░░░░░░░░│  0/10  ·  26m ago                                                                       │
+    │                                                                                                              │
+    │  enter  open workspace      e editor   t tests   s switch                                                    │
+    ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-   ╭─ MORE CHALLENGES ────────────────────────────────────╮  ╭─ SESSION LOG ────────────────────────────────────────╮
-   │   build-your-own-shell                      GO · ~3H │  │ tests ran · 0/10                             22m ago │
-   │                                                      │  │ tests ran · 0/10                             52m ago │
-   │   implement-a-hashmap                    GO · ~1H30M │  │ tests ran · 0/10                              2h ago │
-   │                                                      │  │ tests ran · 0/10                              3h ago │
-   │                                                      │  │ tests ran · 0/10                              3h ago │
-   │                                                      │  │ tests ran · 0/10                              3h ago │
-   ╰──────────────────────────────────────────────────────╯  │ tests ran · 0/10                              3h ago │
-                                                             ╰──────────────────────────────────────────────────────╯
+    ╭─ MORE CHALLENGES ────────────────────────────────────────────────────────────────────────────────────────────╮
+    │   build-your-own-shell                                                                              GO · ~3H │
+    │                                                                                                              │
+    │   implement-a-hashmap                                                                            GO · ~1H30M │
+    │                                                                                                              │
+    ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
- NORMAL  HOME  3 CHALLENGES                                                       1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT
+
+     NORMAL  HOME  3 CHALLENGES                                               1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT
 ```
 
 ### Explore
