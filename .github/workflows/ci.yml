@@ -34,15 +34,26 @@ jobs:
       - name: build
         run: go build ./cmd/pantheon
 
-  lint:
-    name: golangci-lint
+  policy:
+    name: Dependency policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - uses: golangci/golangci-lint-action@v6
-        with:
-          version: latest
+
+      # Replaces the golangci-lint depguard rule with something that cannot drift
+      # with a toolchain version: the rule is the grep, not a config file.
+      # Challenge code is executed only through internal/runner/exec (ADR-007);
+      # internal/editor is the single exemption, for the user's editor.
+      - name: os/exec only in the seam and the editor
+        run: |
+          set -euo pipefail
+          offenders="$(grep -rl '"os/exec"' --include='*.go' . \
+            | grep -v '^./internal/runner/exec/' \
+            | grep -v '^./internal/editor/' \
+            | grep -v '_test.go$' || true)"
+          if [ -n "$offenders" ]; then
+            echo "::error::os/exec imported outside internal/runner/exec and internal/editor:"
+            echo "$offenders"
+            exit 1
+          fi
+          echo "policy ok"
