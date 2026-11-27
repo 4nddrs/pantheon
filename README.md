@@ -121,6 +121,13 @@ catalog, extraction rejects absolute paths, `..`, symlinks, hardlinks, device
 nodes and duplicate entries, and nothing becomes visible until the manifest
 validates.
 
+Before the first run of a challenge version, Pantheon names the challenge, its
+author and what is about to happen, and refuses to build or run anything until you
+accept. Consent is stored per content version, never shared across versions, and
+`--yes` exists for the case where there is no terminal to ask on
+([ADR-014](docs/adr/ADR-014-consent-before-execution.md)). It is informed consent,
+not a sandbox.
+
 ## What v1 is not
 
 - **Not a sandbox.** See above.

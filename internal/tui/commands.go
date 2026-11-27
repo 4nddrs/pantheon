@@ -30,6 +30,9 @@ type (
 		view TestResultView
 		err  error
 	}
+	consentedMsg struct {
+		err error
+	}
 	syncedMsg struct {
 		result SyncResult
 		err    error
@@ -84,6 +87,23 @@ func runTests(svc Service, workspacePath string) tea.Cmd {
 		defer cancel()
 		view, err := svc.Test(ctx, workspacePath)
 		return testedMsg{view: view, err: err}
+	}
+}
+
+// startTests asks for a run and remembers which workspace it was for, so a
+// consent prompt can resume exactly the run it interrupted.
+func (m *Model) startTests(workspacePath string) tea.Cmd {
+	m.testPath = workspacePath
+	m.loading = true
+	m.err = nil
+	return tea.Batch(runTests(m.svc, workspacePath), m.spinner.Tick)
+}
+
+func grantConsent(svc Service, challengeID, version string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		return consentedMsg{err: svc.AcceptConsent(ctx, challengeID, version)}
 	}
 }
 

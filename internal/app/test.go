@@ -49,6 +49,22 @@ func (a *App) Test(ctx context.Context, dir string) (*TestReport, error) {
 			state.ChallengeID, state.ChallengeVersion, state.Language)
 	}
 
+	// The gate (ADR-014): this exact content has to be accepted before anything is
+	// built, run, or recorded. The author list comes from the cached manifest, the
+	// same bytes that will execute.
+	accepted, err := a.Store.HasConsent(ctx, state.ChallengeID, state.ChallengeVersion)
+	if err != nil {
+		return nil, err
+	}
+	if !accepted {
+		return nil, &ConsentRequiredError{
+			Challenge: state.ChallengeID,
+			Version:   state.ChallengeVersion,
+			Language:  state.Language,
+			Authors:   manifest.Authors,
+		}
+	}
+
 	r, ok := a.Runner.Lookup(lang.Runner)
 	if !ok {
 		return nil, fmt.Errorf("no runner is available for %q in this build (available: %v)",

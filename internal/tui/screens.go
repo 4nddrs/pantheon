@@ -17,9 +17,7 @@ func (m *Model) updateWorkspace(msg tea.KeyMsg) tea.Cmd {
 
 	switch {
 	case matches(msg, m.keys.Test):
-		m.loading = true
-		m.err = nil
-		return tea.Batch(runTests(m.svc, m.workspace.Path), m.spinner.Tick)
+		return m.startTests(m.workspace.Path)
 	case matches(msg, m.keys.Edit):
 		return editorCommand(m, m.workspace.Path)
 	}
@@ -117,9 +115,7 @@ func (m *Model) updateResults(msg tea.KeyMsg) tea.Cmd {
 	case matches(msg, m.keys.Expand):
 		m.showLog = !m.showLog
 	case matches(msg, m.keys.Test):
-		m.loading = true
-		m.err = nil
-		return tea.Batch(runTests(m.svc, m.results.Workspace), m.spinner.Tick)
+		return m.startTests(m.results.Workspace)
 	}
 	return nil
 }

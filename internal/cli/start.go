@@ -44,6 +44,11 @@ says so and leaves it alone.`,
 
 			fmt.Fprintf(out, "%s %s\n", theme.Muted("workspace"), theme.Accent(report.Workspace))
 			fmt.Fprintf(out, "  %-10s %s@%s\n", "challenge", report.Challenge, report.Version)
+			if len(report.Authors) > 0 {
+				fmt.Fprintf(out, "  %-10s %s\n", "author", strings.Join(report.Authors, ", "))
+			} else {
+				fmt.Fprintf(out, "  %-10s %s\n", "author", theme.Muted("unknown"))
+			}
 			fmt.Fprintf(out, "  %-10s %s%s\n", "language", report.Language,
 				downloadedNote(theme, report.Downloaded))
 

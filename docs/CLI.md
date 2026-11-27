@@ -69,13 +69,22 @@ editing test files cannot weaken the result.
 The workspace is found by walking up from the current directory, or you can point
 at it explicitly.
 
+Before the first run of a challenge **version**, Pantheon names the challenge, its
+author and what will happen, and refuses to run until you accept. Acceptance is
+stored per challenge version, so new content asks again and the same content never
+asks twice. See [ADR-014](adr/ADR-014-consent-before-execution.md).
+
 | Flag | Meaning |
 | --- | --- |
 | `--workspace <dir>` | Run against that directory instead of the current one |
+| `--yes` | Accept running this challenge version without asking; required when there is no terminal |
 | `--json` | Emit the normalised result |
 
+The notice and the question go to **stderr**, so stdout carries only the result —
+including when `--json` is used. Declining prints nothing to stdout and exits `1`.
+
 Exit code is `1` when the suite fails: a failing test is a normal outcome, not a
-crash.
+crash. A refusal to run is also `1`, but it prints no result and records no attempt.
 
 ## `pantheon history`
 
@@ -189,6 +198,7 @@ macOS, `%LOCALAPPDATA%\pantheon` on Windows ([ADR-010](adr/ADR-010-platform-nati
 | `s` | Create a workspace (challenge) |
 | `t` | Run the tests |
 | `d` | Show output detail (results) |
+| `y` / `n` | Accept / decline the consent prompt |
 | `r` | Refresh the catalog |
 | `?` | All shortcuts |
 | `q` / `esc` | Back |

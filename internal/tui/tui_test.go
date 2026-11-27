@@ -28,6 +28,11 @@ type fakeService struct {
 	// detailRequests records which challenges the interface asked for, so a key
 	// can be tested without a database.
 	detailRequests *[]string
+	// consentErr makes Test refuse the way the application does; accepted
+	// records what the interface agreed to run.
+	consentErr *ConsentRequired
+	accepted   *[]string
+	testCalls  *int
 }
 
 func (f fakeService) BuildInfo() string { return "0.0.1-test" }
@@ -56,7 +61,24 @@ func (f fakeService) Start(context.Context, string, string) (StartResult, error)
 }
 
 func (f fakeService) Test(context.Context, string) (TestResultView, error) {
+	call := 0
+	if f.testCalls != nil {
+		call = *f.testCalls
+		*f.testCalls = call + 1
+	}
+	// Consent is checked first, exactly as app.Test does: the gate precedes the
+	// run, and only the first call is refused.
+	if f.consentErr != nil && call == 0 {
+		return TestResultView{}, f.consentErr
+	}
 	return f.testView, f.testErr
+}
+
+func (f fakeService) AcceptConsent(_ context.Context, challengeID, version string) error {
+	if f.accepted != nil {
+		*f.accepted = append(*f.accepted, challengeID+"@"+version)
+	}
+	return nil
 }
 
 func (f fakeService) EditorFor(string) (editor.Spec, bool) {
@@ -151,6 +173,10 @@ func TestScreensRenderWithinTheTerminalWidth(t *testing.T) {
 		{"home", func(m *Model) *Model { return m }},
 		{"explore", func(m *Model) *Model { return press(m, "e") }},
 		{"detail", func(m *Model) *Model {
+			return m
+		}},
+		{"consent", func(m *Model) *Model {
+			m.consent = consentFixture()
 			return m
 		}},
 		{"history", func(m *Model) *Model { return press(m, "H") }},

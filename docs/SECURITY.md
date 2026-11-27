@@ -35,7 +35,7 @@ Every one of these is implemented in code and covered by a test.
 | No module downloads | `GOPROXY=off`, `GOTOOLCHAIN=local`, `CGO_ENABLED=0` for Go runs | A test fetching code at run time |
 | No elevation | Pantheon never runs `sudo`, never sets setuid | Privilege escalation |
 | Scratch builds | Both runners copy into a temp directory and build there | Build artifacts and `.o` files appearing in your workspace |
-| Consent by design | The interface names the challenge and its author before the first run | Uninformed execution |
+| Consent before execution | `pantheon test` refuses to build or run a challenge version until the user accepts it. The notice names the challenge, the version, the author (from the cached manifest) and the risk. Acceptance is stored per `(challenge, version)`; a new version asks again, and stdout says nothing until a result exists | Uninformed execution |
 
 ### Package integrity
 
@@ -51,6 +51,11 @@ Every one of these is implemented in code and covered by a test.
 | Expansion | 256 MiB extracted cap and a 2000-entry cap. |
 | Ordering | Nothing becomes visible until extraction **and** manifest validation succeed; then a single atomic rename. A partial install is impossible. |
 | Workspace isolation | Installed packages and user workspaces are separate trees. Nothing writes to an existing workspace. |
+
+Consent is **informed consent, not a control**. It does not make a package safe, it
+cannot detect a version republished with different bytes under the same number, and
+it does not replace package signing (see `OPEN-DECISIONS.md` UD-08). What it removes
+is the case where someone runs code they never chose to run.
 
 ## 3. What is *not* prevented
 

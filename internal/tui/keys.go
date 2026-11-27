@@ -42,6 +42,8 @@ type Keys struct {
 	Expand    []string
 	Language  []string
 	Today     []string
+	Accept    []string
+	Decline   []string
 }
 
 // DefaultKeys is the keymap. Single letters are used everywhere because the whole
@@ -68,6 +70,8 @@ func DefaultKeys() Keys {
 		Expand:    []string{"d"},
 		Language:  []string{"l"},
 		Today:     []string{"t"},
+		Accept:    []string{"y", "enter"},
+		Decline:   []string{"n", "esc"},
 	}
 }
 
@@ -115,6 +119,10 @@ func (m *Model) helpSections() []helpSection {
 			{join(keys.Start, "/"), "create workspace"},
 			{join(keys.Edit, "/"), "open your editor"},
 			{join(keys.Test, "/"), "run the tests"},
+		}},
+		{"consent", [][2]string{
+			{join(keys.Accept, "/"), "run the challenge version"},
+			{join(keys.Decline, "/"), "cancel; nothing runs"},
 		}},
 		{"results", [][2]string{
 			{join(keys.Up, "/"), "move"},

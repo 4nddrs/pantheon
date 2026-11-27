@@ -24,6 +24,9 @@ type StartReport struct {
 	Version    string
 	Language   string
 	Downloaded bool
+	// Authors come from the manifest, so `start` can name whose code the user is
+	// about to work with before anything runs (ADR-014).
+	Authors []string
 	// Toolchain is nil when no runner is registered for the language.
 	Toolchain *runner.Toolchain
 }
@@ -124,6 +127,7 @@ func (a *App) Start(ctx context.Context, challengeID, language string) (*StartRe
 		Version:    entry.Version,
 		Language:   selected,
 		Downloaded: downloaded,
+		Authors:    append([]string(nil), manifest.Authors...),
 	}
 
 	// Probing after creation is deliberate: the user has a workspace either way,

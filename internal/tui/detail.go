@@ -38,9 +38,7 @@ func (m *Model) updateDetail(msg tea.KeyMsg) tea.Cmd {
 			m.err = fmt.Errorf("no workspace yet — press s to create one")
 			return nil
 		}
-		m.loading = true
-		m.err = nil
-		return tea.Batch(runTests(m.svc, m.detail.WorkspacePath), m.spinner.Tick)
+		return m.startTests(m.detail.WorkspacePath)
 	}
 	return nil
 }
@@ -79,6 +77,19 @@ func (m *Model) viewDetail() string {
 		meta = append(meta, theme.Muted("not downloaded"))
 	}
 	blocks = append(blocks, strings.Join(meta, theme.Faint("  "+g.Dot+"  ")))
+
+	// Authors are part of the contract, not decoration: this screen is where the
+	// user decides to run someone else's code (ADR-014). Before the package is
+	// downloaded the manifest has not been read, so there is nothing honest to
+	// show yet.
+	if m.detail.Installed {
+		authors := "unknown"
+		if len(m.detail.Authors) > 0 {
+			authors = strings.Join(m.detail.Authors, ", ")
+		}
+		blocks = append(blocks, theme.Field(g, "author",
+			ui.Truncate(authors, width-14, g.Ellipsis), 10))
+	}
 
 	blocks = append(blocks, m.languageLine(width))
 

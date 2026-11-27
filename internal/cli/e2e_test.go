@@ -61,8 +61,9 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("starter not copied: %v", err)
 	}
 
-	// 4. The shipped starter must fail its own suite.
-	code, out, _ = inst.run("test", "--workspace", sandboxRoot)
+	// 4. The shipped starter must fail its own suite. The first run of a challenge
+	// version asks for consent (ADR-014); --yes is the acceptance.
+	code, out, _ = inst.run("test", "--workspace", sandboxRoot, "--yes")
 	if code != ExitFailure {
 		t.Fatalf("test on the starter exit = %d, want %d\n%s", code, ExitFailure, out)
 	}
@@ -70,7 +71,8 @@ func TestEndToEnd(t *testing.T) {
 		t.Errorf("output should report a failure:\n%s", out)
 	}
 
-	// 5. A correct solution passes.
+	// 5. A correct solution passes. No --yes here: the acceptance above is
+	// remembered for this challenge version.
 	if err := os.WriteFile(filepath.Join(sandboxRoot, "main.go"), []byte(testkitSolution()), 0o644); err != nil {
 		t.Fatal(err)
 	}

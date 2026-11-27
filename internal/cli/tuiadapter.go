@@ -135,6 +135,15 @@ func (a tuiAdapter) Start(ctx context.Context, id, language string) (tui.StartRe
 func (a tuiAdapter) Test(ctx context.Context, workspacePath string) (tui.TestResultView, error) {
 	report, err := a.runtime.Test(ctx, workspacePath)
 	if err != nil {
+		var required *app.ConsentRequiredError
+		if errors.As(err, &required) {
+			return tui.TestResultView{}, &tui.ConsentRequired{
+				Challenge: required.Challenge,
+				Version:   required.Version,
+				Language:  required.Language,
+				Authors:   required.Authors,
+			}
+		}
 		return tui.TestResultView{}, err
 	}
 	return tui.TestResultView{
@@ -145,6 +154,10 @@ func (a tuiAdapter) Test(ctx context.Context, workspacePath string) (tui.TestRes
 		Result:    report.Result,
 		Toolchain: report.Toolchain,
 	}, nil
+}
+
+func (a tuiAdapter) AcceptConsent(ctx context.Context, challengeID, version string) error {
+	return a.runtime.AcceptConsent(ctx, challengeID, version)
 }
 
 func (a tuiAdapter) EditorFor(dir string) (editor.Spec, bool) {

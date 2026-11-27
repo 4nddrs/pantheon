@@ -267,6 +267,8 @@ cli/test
   └─► workspace.Find         walk up for .pantheon-state.json
   └─► packages.Cached        the pinned version must be installed
   └─► challenge.LoadFromDir  re-validate the cached manifest
+  └─► consent                refuse, naming challenge/version/author, until this
+                             content version is accepted (ADR-014)
   └─► runner.Registry.Lookup → Probe
   └─► runner.Run
         ├─ suite mode:  copy workspace → temp, merge tests, build, run, parse
@@ -323,6 +325,7 @@ workspaces(id, challenge_id, version, language, path, created_at, updated_at, st
 attempts(id, workspace_id, started_at, duration_ms, status, tests_passed, tests_failed, log_path)
 catalog_entries(challenge_id, version, spec_version, sha256, size, cached_at)
 challenges(id, title, category, difficulty, description, source)   # denormalized for offline display
+consents(challenge_id, version, accepted_at)   # ADR-014: what this machine agreed to run
 schema_migrations(version, applied_at)
 ```
 

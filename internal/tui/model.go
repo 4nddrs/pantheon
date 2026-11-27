@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -62,6 +63,12 @@ type Model struct {
 
 	detail        *Detail
 	languageIndex int
+
+	// consent is set when the application refused to run a suite until this
+	// content version is accepted (ADR-014). testPath is the workspace that run
+	// was for, so accepting resumes it instead of guessing.
+	consent  *ConsentRequired
+	testPath string
 
 	workspace *WorkspaceSummary
 	results   *TestResultView
@@ -184,6 +191,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case testedMsg:
 		m.loading = false
 		if typed.err != nil {
+			var required *ConsentRequired
+			if errors.As(typed.err, &required) {
+				m.consent = required
+				m.err = nil
+				return m, nil
+			}
 			m.err = typed.err
 			return m, nil
 		}
@@ -193,6 +206,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.back = m.screen
 		m.screen = screenResults
 		return m, loadWorkspaces(m.svc)
+
+	case consentedMsg:
+		if typed.err != nil {
+			m.loading = false
+			m.err = typed.err
+			return m, nil
+		}
+		if m.testPath == "" {
+			m.loading = false
+			return m, nil
+		}
+		return m, tea.Batch(runTests(m.svc, m.testPath), m.spinner.Tick)
 
 	case syncedMsg:
 		m.loading = false
@@ -235,6 +260,12 @@ func syncStatus(result SyncResult) string {
 func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if matches(msg, m.keys.Quit) {
 		return m, tea.Quit
+	}
+
+	// The consent prompt owns the keyboard while it is open: a stray key must not
+	// navigate away from a decision about running someone else's code.
+	if m.consent != nil {
+		return m, m.updateConsent(msg)
 	}
 
 	// Search input owns the keyboard while it is open, except for escape.
@@ -316,21 +347,25 @@ func (m *Model) View() string {
 	}
 
 	var body string
-	switch m.screen {
-	case screenHome:
-		body = m.viewHome()
-	case screenExplore:
-		body = m.viewExplore()
-	case screenDetail:
-		body = m.viewDetail()
-	case screenWorkspace:
-		body = m.viewWorkspace()
-	case screenResults:
-		body = m.viewResults()
-	case screenHistory:
-		body = m.viewHistory()
-	case screenHelp:
-		body = m.helpView()
+	if m.consent != nil {
+		body = m.viewConsent()
+	} else {
+		switch m.screen {
+		case screenHome:
+			body = m.viewHome()
+		case screenExplore:
+			body = m.viewExplore()
+		case screenDetail:
+			body = m.viewDetail()
+		case screenWorkspace:
+			body = m.viewWorkspace()
+		case screenResults:
+			body = m.viewResults()
+		case screenHistory:
+			body = m.viewHistory()
+		case screenHelp:
+			body = m.helpView()
+		}
 	}
 
 	header := m.viewHeader()
@@ -364,6 +399,9 @@ func (m *Model) viewHeader() string {
 }
 
 func (m *Model) crumb() string {
+	if m.consent != nil {
+		return "consent"
+	}
 	switch m.screen {
 	case screenExplore:
 		return "explore"
@@ -399,6 +437,10 @@ func (m *Model) viewFooter() string {
 	}
 	if m.status != "" && time.Since(m.statusAt) < 8*time.Second {
 		return m.theme.Muted(m.status)
+	}
+
+	if m.consent != nil {
+		return m.theme.Hints(m.glyphs, [2]string{"y", "run it"}, [2]string{"n", "cancel"})
 	}
 
 	g := m.glyphs

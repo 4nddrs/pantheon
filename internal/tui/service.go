@@ -7,6 +7,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/4nddrs/pantheon/internal/catalog"
@@ -77,6 +78,20 @@ type SyncResult struct {
 	Removed        []string
 }
 
+// ConsentRequired says the interface must ask before this content may run
+// (ADR-014). It carries everything the prompt needs, so showing it costs no
+// further lookup.
+type ConsentRequired struct {
+	Challenge string
+	Version   string
+	Language  string
+	Authors   []string
+}
+
+func (c *ConsentRequired) Error() string {
+	return fmt.Sprintf("%s@%s needs consent before it can run", c.Challenge, c.Version)
+}
+
 // Service is everything the TUI may ask the application to do.
 //
 // Every method takes a context and returns errors rather than panicking: a
@@ -94,6 +109,9 @@ type Service interface {
 	Start(ctx context.Context, id, language string) (StartResult, error)
 	// Test runs the pinned suite against a workspace.
 	Test(ctx context.Context, workspacePath string) (TestResultView, error)
+	// AcceptConsent records that the user agreed to run one challenge version.
+	// Test refuses with *ConsentRequired until this has been called (ADR-014).
+	AcceptConsent(ctx context.Context, challengeID, version string) error
 	// EditorFor resolves the editor for a workspace. The second result is false
 	// when no editor is configured, which the UI reports instead of guessing.
 	EditorFor(dir string) (editor.Spec, bool)
