@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -92,21 +93,107 @@ func (t Theme) Danger(g Glyphs, title, hint string) string {
 	return b.String()
 }
 
-// Truncate shortens text to width columns, appending the ellipsis when it cuts.
-// Width is measured in runes, which is right for the Latin text Pantheon draws.
+// Truncate shortens text to width visible columns, appending the ellipsis when it
+// cuts.
+//
+// Width is measured in visible runes: escape sequences are copied through but do
+// not consume columns. Counting raw runes silently ate styled text instead — with
+// colour enabled the footer showed two shortcuts out of six — and the bug stayed
+// invisible for as long as the interface could not open at all.
 func Truncate(s string, width int, ellipsis string) string {
 	if width <= 0 {
 		return ""
 	}
-	runes := []rune(s)
-	if len(runes) <= width {
+	if visibleRunes(s) <= width {
 		return s
 	}
-	if width <= len([]rune(ellipsis)) {
-		return string(runes[:width])
+
+	limit := width - visibleRunes(ellipsis)
+	if limit < 0 {
+		limit = width
+		ellipsis = ""
 	}
-	keep := width - len([]rune(ellipsis))
-	return string(runes[:keep]) + ellipsis
+
+	var b strings.Builder
+	visible := 0
+	for i := 0; i < len(s) && visible < limit; {
+		if s[i] == 0x1b {
+			end := ansiSequenceEnd(s, i)
+			b.WriteString(s[i:end])
+			i = end
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		b.WriteRune(r)
+		visible++
+		i += size
+	}
+
+	b.WriteString(ellipsis)
+	if strings.ContainsRune(s, 0x1b) {
+		// The cut may land inside a styled run; close it so colour cannot bleed
+		// into the rest of the frame.
+		b.WriteString(ansiReset)
+	}
+	return b.String()
+}
+
+const ansiReset = "\x1b[0m"
+
+// visibleRunes counts the runes a reader would see, ignoring escape sequences.
+func visibleRunes(s string) int {
+	count := 0
+	for i := 0; i < len(s); {
+		if s[i] == 0x1b {
+			i = ansiSequenceEnd(s, i)
+			continue
+		}
+		_, size := utf8.DecodeRuneInString(s[i:])
+		count++
+		i += size
+	}
+	return count
+}
+
+// ansiSequenceEnd returns the index just past the escape sequence that starts at
+// i. It understands the CSI sequences lipgloss emits and OSC sequences used for
+// hyperlinks, and falls back to consuming ESC plus one byte so a malformed
+// sequence cannot swallow the rest of the line.
+func ansiSequenceEnd(s string, i int) int {
+	if i >= len(s) || s[i] != 0x1b {
+		return i
+	}
+	j := i + 1
+	if j >= len(s) {
+		return j
+	}
+
+	switch s[j] {
+	case '[':
+		j++
+		for j < len(s) {
+			c := s[j]
+			j++
+			if c >= 0x40 && c <= 0x7e {
+				break
+			}
+		}
+		return j
+	case ']':
+		j++
+		for j < len(s) {
+			if s[j] == 0x07 {
+				return j + 1
+			}
+			if s[j] == 0x1b && j+1 < len(s) && s[j+1] == '\\' {
+				return j + 2
+			}
+			j++
+		}
+		return j
+	default:
+		return j + 1
+	}
 }
 
 // PadRight pads s with spaces to width columns. ANSI-styled strings must be
@@ -189,21 +276,20 @@ func WrapPlain(s string, width int) string {
 	return strings.Join(lines, "\n")
 }
 
-// stripANSI removes CSI escape sequences for measurement.
+// stripANSI removes escape sequences for measurement.
 func stripANSI(s string) string {
 	var b strings.Builder
-	inEscape := false
-	for _, r := range s {
-		switch {
-		case r == 0x1b:
-			inEscape = true
-		case inEscape:
-			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
-				inEscape = false
-			}
-		default:
-			b.WriteRune(r)
+	for i := 0; i < len(s); {
+		if s[i] == 0x1b {
+			i = ansiSequenceEnd(s, i)
+			continue
 		}
+		j := i
+		for j < len(s) && s[j] != 0x1b {
+			j++
+		}
+		b.WriteString(s[i:j])
+		i = j
 	}
 	return b.String()
 }
