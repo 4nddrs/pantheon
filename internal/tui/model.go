@@ -44,6 +44,7 @@ type Model struct {
 	catalog    *catalog.Catalog
 	catalogErr error
 	workspaces []WorkspaceSummary
+	attempts   []Attempt
 
 	// today is the catalog's daily suggestion, recomputed whenever the catalog is
 	// loaded. It is a value of the catalog, so it needs no service call and no
@@ -54,6 +55,10 @@ type Model struct {
 	// reveal is how many columns of the masthead have been drawn. -1 means "all of
 	// it": the reduced-motion state, and the final state of the entrance.
 	reveal int
+
+	// nextCursor is the selection in the home screen's "up next" list; -1 means no
+	// selection, which keeps Enter as "resume".
+	nextCursor int
 
 	// sized is false until the terminal has told us its real dimensions. Painting
 	// a guessed 80x24 frame into a terminal of another size makes the renderer's
@@ -133,6 +138,7 @@ func New(opts Options) *Model {
 		search:        search,
 		spinner:       spin,
 		reveal:        reveal,
+		nextCursor:    -1,
 		filterValues:  [3]string{"", "", ""},
 		width:         80,
 		height:        24,
@@ -142,7 +148,7 @@ func New(opts Options) *Model {
 // Init starts the two loads the home screen needs, plus the masthead entrance
 // unless motion was suppressed.
 func (m *Model) Init() tea.Cmd {
-	loads := []tea.Cmd{loadCatalog(m.svc), loadWorkspaces(m.svc)}
+	loads := []tea.Cmd{loadCatalog(m.svc), loadWorkspaces(m.svc), loadAttempts(m.svc, 50)}
 	if m.reveal >= 0 {
 		loads = append(loads, introTick())
 	}
@@ -196,6 +202,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.workspaces = typed.workspaces
 		if typed.err != nil {
 			m.err = typed.err
+		}
+		return m, nil
+
+	case attemptsLoadedMsg:
+		if typed.err == nil {
+			m.attempts = typed.attempts
 		}
 		return m, nil
 
@@ -311,6 +323,12 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, m.updateConsent(msg)
 	}
 
+	// Number keys are the navigation: the tabs carry their index, so [1] means
+	// what it says. Search keeps the digits while it is open.
+	if cmd, handled := m.numberKey(msg); handled {
+		return m, cmd
+	}
+
 	// Search input owns the keyboard while it is open, except for escape.
 	if m.searching && m.screen == screenExplore {
 		if matches(msg, []string{"esc"}) {
@@ -337,6 +355,10 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if matches(msg, m.keys.Back) {
+		if m.screen == screenHome && m.nextCursor >= 0 {
+			m.nextCursor = -1
+			return m, nil
+		}
 		return m, m.goBack()
 	}
 
@@ -355,6 +377,37 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, m.updateHistory(msg)
 	}
 	return m, nil
+}
+
+// numberKey maps the digits the tabs advertise to their views. A view that cannot
+// be reached says why instead of doing nothing.
+func (m *Model) numberKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	switch msg.String() {
+	case "1":
+		m.screen, m.err = screenHome, nil
+		return nil, true
+	case "2":
+		m.screen, m.err = screenExplore, nil
+		if len(m.filtered) == 0 {
+			m.applyFilters()
+		}
+		return nil, true
+	case "3":
+		if latest, ok := m.resumeCandidate(); ok {
+			m.screen, m.err = screenWorkspace, nil
+			m.workspace = &latest
+			return nil, true
+		}
+		m.status, m.statusAt = "no workspace yet — press 2 to pick a challenge", time.Now()
+		return nil, true
+	case "4":
+		m.screen, m.err = screenHistory, nil
+		return nil, true
+	case "5":
+		m.status, m.statusAt = "settings is not implemented yet", time.Now()
+		return nil, true
+	}
+	return nil, false
 }
 
 // goBack pops to the previous screen, or stays put at a root.
@@ -445,11 +498,11 @@ func (m *Model) View() string {
 // screen exists: a tab that lies is worse than a tab that says "not yet".
 func navTabs() []ui.Tab {
 	return []ui.Tab{
-		{Label: "home", Enabled: true},
-		{Label: "explore", Enabled: true},
-		{Label: "workspace", Enabled: true},
-		{Label: "history", Enabled: true},
-		{Label: "settings", Enabled: false},
+		{Label: "1 home", Enabled: true},
+		{Label: "2 explore", Enabled: true},
+		{Label: "3 workspace", Enabled: true},
+		{Label: "4 history", Enabled: true},
+		{Label: "5 settings", Enabled: false},
 	}
 }
 
@@ -590,7 +643,7 @@ func (m *Model) hintPairs() [][2]string {
 	}
 	switch m.screen {
 	case screenHome:
-		return [][2]string{{"t", "today"}, {"e", "explore"}, {"?", "help"}}
+		return [][2]string{{"1-5", "views"}, {"j/k", "browse"}, {"?", "help"}, {"q", "quit"}}
 	case screenExplore:
 		return [][2]string{{"/", "search"}, {"f", "filter"}, {"?", "help"}}
 	case screenDetail:

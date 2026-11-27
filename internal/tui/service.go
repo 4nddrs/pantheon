@@ -17,6 +17,7 @@ import (
 
 // WorkspaceSummary is one workspace as the UI needs it.
 type WorkspaceSummary struct {
+	ID               int64
 	ChallengeID      string
 	ChallengeVersion string
 	Language         string
@@ -24,6 +25,19 @@ type WorkspaceSummary struct {
 	State            string
 	CreatedAt        time.Time
 	LastOpenedAt     *time.Time
+	// Last is the newest attempt, when one exists. It carries real counts, which
+	// is the only progress the interface may show.
+	Last *Attempt
+}
+
+// Attempt is one recorded run, as much of it as the interface shows.
+type Attempt struct {
+	Challenge string
+	Version   string
+	Verdict   string
+	StartedAt time.Time
+	Passed    *int
+	Failed    *int
 }
 
 // Completed reports whether the workspace has a recorded completion.
@@ -103,6 +117,8 @@ type Service interface {
 	Sync(ctx context.Context) (SyncResult, error)
 	// Workspaces lists recorded workspaces, newest first.
 	Workspaces(ctx context.Context) ([]WorkspaceSummary, error)
+	// RecentAttempts lists the newest runs across every workspace.
+	RecentAttempts(ctx context.Context, limit int) ([]Attempt, error)
 	// Detail loads the challenge screen for one challenge id.
 	Detail(ctx context.Context, id string) (Detail, error)
 	// Start creates a workspace for a challenge in a language.

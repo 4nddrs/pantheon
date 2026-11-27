@@ -53,7 +53,32 @@ func (t Theme) Hints(g Glyphs, pairs ...[2]string) string {
 // Badge renders a short classification, e.g. a difficulty. Metadata is uppercase
 // and quiet: it labels the content without competing with it.
 func (t Theme) Badge(text string) string {
+	return t.BadgeMuted(text)
+}
+
+// BadgeMuted is a neutral classification: time, version, counts.
+func (t Theme) BadgeMuted(text string) string {
 	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.TextSecondary, false)
+}
+
+// BadgeInfo labels a language or a technical attribute.
+func (t Theme) BadgeInfo(text string) string {
+	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.Info, false)
+}
+
+// BadgeWarn labels difficulty, which is a caution rather than a state.
+func (t Theme) BadgeWarn(text string) string {
+	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.Warning, false)
+}
+
+// BadgeSuccess marks a completed result.
+func (t Theme) BadgeSuccess(text string) string {
+	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.Success, false)
+}
+
+// BadgeError marks a failure.
+func (t Theme) BadgeError(text string) string {
+	return t.chip(" "+strings.ToUpper(text)+" ", t.palette.Surface, t.palette.Error, false)
 }
 
 // SuccessLine is a confirmation, used sparingly.

@@ -48,6 +48,8 @@ type Glyphs struct {
 	// ProgressFilled and ProgressEmpty draw a bar.
 	ProgressFilled string
 	ProgressEmpty  string
+	// Spark is the eight-level activity ramp, low to high.
+	Spark []string
 }
 
 // BorderSet is the character set for panels. The ASCII set is deliberately the
@@ -79,6 +81,7 @@ var UnicodeGlyphs = Glyphs{
 	Border:         BorderSet{"╭", "╮", "╰", "╯", "─", "│"},
 	ProgressFilled: "█",
 	ProgressEmpty:  "░",
+	Spark:          []string{"▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"},
 }
 
 // ASCIIGlyphs is the fallback for terminals without UTF-8.
@@ -97,6 +100,7 @@ var ASCIIGlyphs = Glyphs{
 	Border:         BorderSet{"+", "+", "+", "+", "-", "|"},
 	ProgressFilled: "#",
 	ProgressEmpty:  "-",
+	Spark:          []string{".", ":", "-", "=", "+", "*", "#", "@"},
 }
 
 // Wordmark is the product name set for the banner: spaced capitals, because the

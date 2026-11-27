@@ -101,46 +101,46 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
 ```
 ◇ PANTHEON  0.1.0
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      What are we building today?
-   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      3 challenges  ·  1 in progress
-   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      Good evening.
-   ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║
+   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
+   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
+   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      0/3 completed  ·  9 attempt(s) this week
+   ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  last 7 days
    ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
    ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
    ◇  CODE FOR THE LOVE OF IT.
 
-   ╭─ TODAY  2026-11-27 ────────────────────────────────────────────────────────────────────────────────────────────╮
-   │ build-your-own-grep                                                                     INTERMEDIATE · 2H · GO │
-   │ Implement the matching core of grep - literal and regular-expression search across lines, with case-insensiti… │
-   │  t  open    w  resume                                                                                          │
+   ╭─ CONTINUE BUILDING ────────────────────────────────────────────────────────────────────────────────────────────╮
+   │ ◇ build-your-own-grep                                                                 GO   INTERMEDIATE   ~2H  │
+   │ Implement the matching core of grep - literal and regular-expression search across lines, with                 │
+   │ case-insensitive and inverted matching.                                                                        │
+   │ ░░░░░░░░░░░░░░ 0/10 tests  ·  failed  ·  30m ago                                                               │
+   │  enter  resume    t  spec    s  switch                                                                         │
    ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
+   ╭─ UP NEXT ────────────────────────────────────────────╮  ╭─ RECENT ACTIVITY ────────────────────────────────────╮
+   │   build-your-own-shell  ADVANCED                     │  │ ✗ build-your-own-grep  failed · 0/10  30m ago        │
+   │   implement-a-hashmap  INTERMEDIATE                  │  │ ✗ build-your-own-grep  failed · 0/10  1h ago         │
+   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
+   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
+   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  3h ago         │
+   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  3h ago         │
+   │                                                      │  │                                                      │
+   │                                                      │  │                                                      │
+   │                                                      │  │                                                      │
+   │                                                      │  │                                                      │
+   │                                                      │  │                                                      │
+   ╰──────────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────╯
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- NORMAL  HOME  3 CHALLENGES                                                          T TODAY  E EXPLORE  ? HELP  Q QUIT
+ NORMAL  HOME  3 CHALLENGES                                               1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT  Q QUIT
 ```
 
 ### Explore
 
 ```
 ◇ PANTHEON  0.1.0
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    category: any   difficulty: any   language: any   3 shown
 
@@ -179,7 +179,7 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
 ```
 ◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    Build your own grep  A pattern-matching engine, from the inside out
 
@@ -222,7 +222,7 @@ text belongs on a reading surface, not in a preview.
 
 ```
 ◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep
 
@@ -261,7 +261,7 @@ text belongs on a reading surface, not in a preview.
 
 ```
 ◇ PANTHEON  0.1.0
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    0 completed  ·  1 in progress
 
@@ -271,7 +271,7 @@ text belongs on a reading surface, not in a preview.
    │                                             │  │                                                               │
    │                                             │  │   location    /tmp/walk/data/workspaces/build-your-own-grep   │
    │                                             │  │                                                               │
-   │                                             │  │   opened      2h ago                                          │
+   │                                             │  │   opened      3h ago                                          │
    │                                             │  │                                                               │
    │                                             │  │  enter  open the workspace                                    │
    │                                             │  │                                                               │
@@ -331,7 +331,7 @@ terminal — or the same notice as a panel in the interface:
 
 ```
 ◇ PANTHEON  0.1.0                                                                                               consent
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────────────────────────╮
    │   challenge    build-your-own-grep                                                                             │
@@ -407,11 +407,11 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 
 ```
 ◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
-    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
+    1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep  1.0.0  go
 
-   ✗ 10 failed   0 passed in 161ms
+   ✗ 10 failed   0 passed in 160ms
 
      › ✗ challenge/TestMatchLiteralSubstring
        ✗ challenge/TestMatchTreatsPatternAsRegularExpression

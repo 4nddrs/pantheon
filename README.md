@@ -61,9 +61,11 @@ Six screens, one frame, keyboard only.
 
 The interface is a full-screen terminal environment: the page is painted in the
 theme's own colour, violet structure and pink interaction frame the content, and a
-status bar names the mode, the section and the shortcuts that fit. From 100 columns
-the list screens split into a list pane and a detail pane — explore and history alike
-— and narrow terminals collapse to one column. Every shortcut is
+status bar names the mode, the section and the shortcuts that fit. Home shows the
+workshop at a glance — the mark, today's focus with real progress, what to build next
+and what happened lately. From 100 columns the list screens split into a list pane
+and a detail pane — explore and history alike — and narrow terminals collapse to one
+column. The tabs carry their number: `1`–`5` switch views. Every shortcut is
 drawn as a keycap, every selection is a filled row, and every classification is a
 pill — interaction is shown, not implied by a coloured letter. The wordmark is
 box-drawing art with a lavender-to-pink gradient, with a half-block form for narrow

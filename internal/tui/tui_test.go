@@ -33,6 +33,7 @@ type fakeService struct {
 	consentErr *ConsentRequired
 	accepted   *[]string
 	testCalls  *int
+	attempts   []Attempt
 }
 
 func (f fakeService) BuildInfo() string { return "0.0.1-test" }
@@ -47,6 +48,10 @@ func (f fakeService) Sync(context.Context) (SyncResult, error) {
 
 func (f fakeService) Workspaces(context.Context) ([]WorkspaceSummary, error) {
 	return f.workspaces, nil
+}
+
+func (f fakeService) RecentAttempts(context.Context, int) ([]Attempt, error) {
+	return f.attempts, nil
 }
 
 func (f fakeService) Detail(_ context.Context, id string) (Detail, error) {

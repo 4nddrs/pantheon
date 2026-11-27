@@ -53,11 +53,10 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 		"CODE FOR THE LOVE OF IT.",
 		"Good morning.",
 		"What are we building today?",
-		"2 challenges",
-		"TODAY  " + today.Date(at),
+		"TODAY'S FOCUS",
 		want.ID,
 		want.Description,
-		"open",
+		"start",
 	} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home should show %q:\n%s", text, view)
@@ -66,7 +65,7 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 
 	// The masthead leads, and the suggestion comes before anything else that
 	// competes for attention.
-	for _, text := range []string{"CODE FOR THE LOVE OF IT.", "Good morning.", "T TODAY", "? HELP"} {
+	for _, text := range []string{"CODE FOR THE LOVE OF IT.", "Good morning.", "1-5 VIEWS", "? HELP"} {
 		if !strings.Contains(view, text) {
 			t.Errorf("home lost %q:\n%s", text, view)
 		}
@@ -74,9 +73,9 @@ func TestHomeLeadsWithTheDailySuggestion(t *testing.T) {
 
 	wordmarkAt := strings.Index(view, "CODE FOR THE LOVE OF IT.")
 	questionAt := strings.Index(view, "What are we building today?")
-	todayAt := strings.Index(view, "TODAY  ")
-	if wordmarkAt < 0 || questionAt < 0 || todayAt < 0 || !(wordmarkAt < questionAt && questionAt < todayAt) {
-		t.Errorf("order should be welcome, question, today:\n%s", view)
+	cardAt := strings.Index(view, "TODAY'S FOCUS")
+	if wordmarkAt < 0 || questionAt < 0 || cardAt < 0 || !(wordmarkAt < questionAt && questionAt < cardAt) {
+		t.Errorf("order should be welcome, question, card:\n%s", view)
 	}
 }
 

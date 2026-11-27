@@ -163,6 +163,14 @@ question side by side when the width allows, and the page uses the whole termina
 instead of a capped column. `PanelSize` and `JoinColumns` are the primitives; a pane
 that stops at its last line is no longer possible.
 
+A sixth pass rebuilt the home screen around what actually exists: the mark and the
+workshop state on one row, a focus card whose progress comes from the last recorded
+attempt, and two panes — next challenges and recent attempts — filling the lower half.
+The tabs carry their number, and `1`–`5` switch views. Two requests were declined as
+written: a **streak** (the product keeps none, ADR-013) is replaced by a seven-day
+histogram of real attempts, and a **"Stage 3/6"** bar is replaced by tests passed over
+tests run, because challenge manifests declare no stages.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 

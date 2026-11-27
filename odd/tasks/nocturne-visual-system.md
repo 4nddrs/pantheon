@@ -123,3 +123,14 @@ Help was a plain two-column list. It is now the same vocabulary as everything el
 keycaps, aligned description columns, and two panes (keyboard / more) when the width
 allows. On a small terminal it falls back to a compact grid so every binding still
 fits; help that scrolls off the screen is not help.
+
+### Revision — the home screen as a dashboard
+
+The home now uses the whole body: mark and workshop state on one row, a focus card
+with badges (language, difficulty, time) and a real progress bar from the last
+attempt, and two panes — up next (browsable with j/k, enter opens) and recent
+attempts. Numbered tabs with `1`–`5` navigation.
+
+Declined as written: a streak (ADR-013 forbids one) and a staged progress bar (the
+manifest has no stages). The substitutes are real data: a seven-day histogram and
+tests passed over tests run.

@@ -20,6 +20,10 @@ type (
 		workspaces []WorkspaceSummary
 		err        error
 	}
+	attemptsLoadedMsg struct {
+		attempts []Attempt
+		err      error
+	}
 	detailLoadedMsg struct {
 		detail *Detail
 		err    error
@@ -75,6 +79,15 @@ func loadWorkspaces(svc Service) tea.Cmd {
 		defer cancel()
 		list, err := svc.Workspaces(ctx)
 		return workspacesLoadedMsg{workspaces: list, err: err}
+	}
+}
+
+func loadAttempts(svc Service, limit int) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		attempts, err := svc.RecentAttempts(ctx, limit)
+		return attemptsLoadedMsg{attempts: attempts, err: err}
 	}
 }
 

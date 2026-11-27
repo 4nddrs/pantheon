@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/4nddrs/pantheon/internal/ui"
 )
@@ -92,12 +93,62 @@ func TestFooterKeepsEveryHintAtNarrowWidths(t *testing.T) {
 	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
 
 	status := model.viewStatus()
-	for _, want := range []string{"NORMAL", "HOME", "T TODAY", "? HELP"} {
+	for _, want := range []string{"NORMAL", "HOME", "1-5 VIEWS", "? HELP"} {
 		if !strings.Contains(status, want) {
 			t.Errorf("the status bar lost %q at 56 columns:\n%s", want, status)
 		}
 	}
 	if strings.Contains(status, "\n") {
 		t.Errorf("the status bar must stay on one line:\n%s", status)
+	}
+}
+
+// TestNumberKeysNavigateTheViews: the tabs advertise their index, so the digits
+// must do what the labels say.
+func TestNumberKeysNavigateTheViews(t *testing.T) {
+	svc := fakeService{catalog: sampleCatalog()}
+	model := newTestModelAt(t, svc, fixedDate())
+	model = resize(model, 100, 30)
+	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
+
+	if next := press(model, "2"); next.screen != screenExplore {
+		t.Errorf("2 should open explore, got %v", next.screen)
+	}
+	if next := press(model, "4"); next.screen != screenHistory {
+		t.Errorf("4 should open history, got %v", next.screen)
+	}
+	if next := press(model, "1"); next.screen != screenHome {
+		t.Errorf("1 should return home, got %v", next.screen)
+	}
+
+	next := press(model, "5")
+	if next.screen != screenHome {
+		t.Errorf("5 must not navigate to a screen that does not exist, got %v", next.screen)
+	}
+	if !strings.Contains(next.status, "not implemented") {
+		t.Errorf("5 should say settings is not implemented, status = %q", next.status)
+	}
+}
+
+// TestHomeHeaderHasNoStreak: the brief asked for one; the product does not keep
+// streaks, and the activity histogram must not become one.
+func TestHomeHeaderHasNoStreak(t *testing.T) {
+	svc := fakeService{catalog: sampleCatalog(), attempts: []Attempt{{
+		Challenge: "build-your-own-grep", Verdict: "fail", StartedAt: time.Now(),
+	}}}
+	model := newTestModelAt(t, svc, fixedDate())
+	model = resize(model, 120, 34)
+	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
+	model = send(model, attemptsLoadedMsg{attempts: svc.attempts})
+	if len(model.workspaces) == 0 {
+		model = send(model, workspacesLoadedMsg{})
+	}
+
+	view := model.View()
+	if strings.Contains(strings.ToLower(view), "streak") {
+		t.Errorf("the header must not show a streak:\n%s", view)
+	}
+	if !strings.Contains(view, "last 7 days") {
+		t.Errorf("the activity histogram should be labelled:\n%s", view)
 	}
 }

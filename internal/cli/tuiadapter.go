@@ -61,7 +61,9 @@ func (a tuiAdapter) Workspaces(ctx context.Context) ([]tui.WorkspaceSummary, err
 		if progress, err := a.runtime.Store.GetProgress(ctx, entry.ID); err == nil {
 			state = progress.State
 		}
-		out = append(out, tui.WorkspaceSummary{
+
+		summary := tui.WorkspaceSummary{
+			ID:               entry.ID,
 			ChallengeID:      entry.ChallengeID,
 			ChallengeVersion: entry.ChallengeVersion,
 			Language:         entry.Language,
@@ -69,6 +71,37 @@ func (a tuiAdapter) Workspaces(ctx context.Context) ([]tui.WorkspaceSummary, err
 			State:            state,
 			CreatedAt:        entry.CreatedAt,
 			LastOpenedAt:     entry.LastOpenedAt,
+		}
+		if last, err := a.runtime.Store.LastAttempt(ctx, entry.ID); err == nil {
+			summary.Last = &tui.Attempt{
+				Challenge: last.Challenge,
+				Version:   last.Version,
+				Verdict:   last.Verdict,
+				StartedAt: last.StartedAt,
+				Passed:    last.Passed,
+				Failed:    last.Failed,
+			}
+		}
+		out = append(out, summary)
+	}
+	return out, nil
+}
+
+func (a tuiAdapter) RecentAttempts(ctx context.Context, limit int) ([]tui.Attempt, error) {
+	events, err := a.runtime.Store.RecentAttempts(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]tui.Attempt, 0, len(events))
+	for _, event := range events {
+		out = append(out, tui.Attempt{
+			Challenge: event.Challenge,
+			Version:   event.Version,
+			Verdict:   event.Verdict,
+			StartedAt: event.StartedAt,
+			Passed:    event.Passed,
+			Failed:    event.Failed,
 		})
 	}
 	return out, nil
