@@ -156,6 +156,13 @@ surface (` t open `), a selected row is a filled band in the list rather than a
 marker before the text, and classifications (category, difficulty) are pills. All
 three degrade: without fills they fall back to a chevron and plain uppercase text.
 
+A fifth pass turned the body into panes, the way a terminal IDE does. Explore and
+history are master-detail: a list pane and a detail pane, each filling the body
+height, split at 100 columns and stacked below it. Home puts the mark and the
+question side by side when the width allows, and the page uses the whole terminal
+instead of a capped column. `PanelSize` and `JoinColumns` are the primitives; a pane
+that stops at its last line is no longer possible.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 

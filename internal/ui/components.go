@@ -415,7 +415,12 @@ func (t Theme) Panel(g Glyphs, title, content string, width int, tone PanelTone)
 		b.WriteString(border(bs.TopLeft+strings.Repeat(bs.Horizontal, inner)+bs.TopRight) + "\n")
 	}
 
-	lines := strings.Split(strings.TrimRight(content, "\n"), "\n")
+	// Only a single trailing newline is an artefact; any further blank lines are
+	// padding a pane was sized with, and must survive.
+	lines := strings.Split(content, "\n")
+	if len(lines) > 1 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
 	if strings.TrimSpace(content) == "" {
 		lines = []string{""}
 	}
@@ -684,3 +689,55 @@ func (t Theme) FillRow(s string, width int) string {
 // VisibleWidth is the number of columns a rendered string occupies, ignoring
 // escape sequences. Callers that pad styled text need this instead of len().
 func VisibleWidth(s string) int { return visibleRunes(s) }
+
+// PanelSize is Panel with a fixed height: the content is padded so the box fills
+// the space the layout gave it. A pane that stops at its last line leaves the
+// screen half empty, which is exactly what a full-screen layout must not do.
+func (t Theme) PanelSize(g Glyphs, title, content string, width, height int, tone PanelTone) string {
+	if height <= 2 {
+		return t.Panel(g, title, content, width, tone)
+	}
+
+	lines := strings.Split(strings.TrimRight(content, "\n"), "\n")
+	if strings.TrimSpace(content) == "" {
+		lines = nil
+	}
+	for len(lines) < height-2 {
+		lines = append(lines, "")
+	}
+	if len(lines) > height-2 {
+		lines = lines[:height-2]
+	}
+	return t.Panel(g, title, strings.Join(lines, "\n"), width, tone)
+}
+
+// JoinColumns places two blocks side by side, padding the left one to its width.
+// It is how a list and a preview share the screen: the panes keep their own
+// borders, and each line is measured in visible columns, not bytes.
+func JoinColumns(left string, leftWidth, gap int, right string) string {
+	leftLines := strings.Split(left, "\n")
+	rightLines := strings.Split(right, "\n")
+
+	height := len(leftLines)
+	if len(rightLines) > height {
+		height = len(rightLines)
+	}
+
+	rows := make([]string, 0, height)
+	for i := 0; i < height; i++ {
+		var row strings.Builder
+		if i < len(leftLines) {
+			row.WriteString(padVisible(leftLines[i], leftWidth))
+		} else {
+			row.WriteString(strings.Repeat(" ", leftWidth))
+		}
+		if gap > 0 {
+			row.WriteString(strings.Repeat(" ", gap))
+		}
+		if i < len(rightLines) {
+			row.WriteString(rightLines[i])
+		}
+		rows = append(rows, row.String())
+	}
+	return strings.Join(rows, "\n")
+}

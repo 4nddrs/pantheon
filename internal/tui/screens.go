@@ -272,14 +272,10 @@ func (m *Model) updateHistory(msg tea.KeyMsg) tea.Cmd {
 func (m *Model) viewHistory() string {
 	theme, g, width := m.theme, m.glyphs, m.contentWidth()
 
-	var blocks []string
-
 	if len(m.workspaces) == 0 {
-		blocks = append(blocks, theme.Title("history"))
-		blocks = append(blocks, theme.Empty(g,
+		return theme.Empty(g,
 			"Nothing recorded yet.",
-			ui.Wrap("Start a challenge from explore (press e) and it will appear here.", width)))
-		return ui.JoinVertical(blocks...)
+			ui.Wrap("Start a challenge from explore (press e) and it will appear here.", width))
 	}
 
 	completed, active := 0, 0
@@ -290,38 +286,93 @@ func (m *Model) viewHistory() string {
 			active++
 		}
 	}
-	blocks = append(blocks, theme.Muted(
-		fmt.Sprintf("%d completed  %s  %d in progress", completed, g.Dot, active)))
+	summary := theme.Muted(
+		fmt.Sprintf("%d completed  %s  %d in progress", completed, g.Dot, active))
 
-	visible := ui.Clamp(m.bodyHeight()-8, 3, len(m.workspaces))
+	// The list and the selected workspace share the body, exactly like explore:
+	// the screen is for reading, and a pane that stops at its last row leaves the
+	// rest of the terminal empty.
+	body := m.bodyLines() - 2
+	if body < 6 {
+		body = 6
+	}
+
+	if width < 100 {
+		return ui.JoinVertical(summary, theme.PanelSize(g, "workspaces",
+			m.workspaceRows(width-4, body-2), width, body, ui.PanelFocused))
+	}
+
+	listWidth := ui.Clamp(width*42/100, 44, 64)
+	detailWidth := width - listWidth - 2
+
+	list := theme.PanelSize(g, "workspaces", m.workspaceRows(listWidth-4, body-2),
+		listWidth, body, ui.PanelFocused)
+	detail := theme.PanelSize(g, "workspace", m.workspacePreview(detailWidth-4),
+		detailWidth, body, ui.PanelDefault)
+
+	return ui.JoinVertical(summary, ui.JoinColumns(list, listWidth, 2, detail))
+}
+
+// workspaceRows renders the history list and scrolls it to the cursor.
+func (m *Model) workspaceRows(inner, height int) string {
+	theme, g := m.theme, m.glyphs
+
+	visible := height - 2
+	if visible < 3 {
+		visible = 3
+	}
 	offset := m.scroll(m.cursor, len(m.workspaces), visible)
-	inner := width - 4 // the panel's border and padding
 
 	var list strings.Builder
 	for i := offset; i < offset+visible && i < len(m.workspaces); i++ {
 		ws := m.workspaces[i]
 		focused := i == m.cursor
 
-		marker := m.stateLabel(ws.State)
 		title := ui.Truncate(ws.ChallengeID, inner-22, g.Ellipsis)
 		line := ui.PadRight(title, ui.Clamp(inner-22, 8, 44)) + "  " +
-			theme.Muted(ws.ChallengeVersion+"  "+ws.Language) + "  " + marker
+			theme.Muted(ws.ChallengeVersion+"  "+ws.Language)
 
 		switch {
 		case theme.CanFill():
 			if focused {
-				list.WriteString(theme.FillRow("  "+line, inner) + "\n")
+				list.WriteString(theme.FillRow("  "+line, inner))
 				break
 			}
 			list.WriteString("  " + line + strings.Repeat(" ",
-				ui.Clamp(inner-ui.VisibleWidth(line)-2, 0, inner)) + "\n")
+				ui.Clamp(inner-ui.VisibleWidth(line)-2, 0, inner)))
 		case focused:
-			list.WriteString(theme.Cursor(true, g, line) + "\n")
+			list.WriteString(theme.Cursor(true, g, line))
 		default:
-			list.WriteString(theme.Cursor(false, g, line) + "\n")
+			list.WriteString(theme.Cursor(false, g, line))
 		}
+		list.WriteString("\n")
 	}
-	blocks = append(blocks, theme.Panel(g, "workspaces",
-		strings.TrimRight(list.String(), "\n"), width, ui.PanelFocused))
+	return strings.TrimRight(list.String(), "\n")
+}
+
+// workspacePreview is the right-hand pane of history: the selected workspace.
+func (m *Model) workspacePreview(width int) string {
+	theme, g := m.theme, m.glyphs
+	if len(m.workspaces) == 0 || m.cursor >= len(m.workspaces) {
+		return ""
+	}
+	ws := m.workspaces[m.cursor]
+
+	head := theme.Title(ui.Truncate(ws.ChallengeID, width, g.Ellipsis)) + "\n" +
+		theme.Muted(ws.ChallengeVersion) + theme.Faint("  "+g.Dot+"  ") +
+		theme.Lavender(ws.Language) + theme.Faint("  "+g.Dot+"  ") + m.stateLabel(ws.State)
+
+	var blocks []string
+	blocks = append(blocks, head)
+	blocks = append(blocks, theme.Field(g, "location",
+		ui.Truncate(ws.Path, width-14, g.Ellipsis), 10))
+
+	if ws.LastOpenedAt != nil {
+		blocks = append(blocks, theme.Field(g, "opened", humanAgo(*ws.LastOpenedAt), 10))
+	} else {
+		blocks = append(blocks, theme.Field(g, "created", ws.CreatedAt.Format("2006-01-02"), 10))
+	}
+
+	blocks = append(blocks, theme.Action("enter", "open the workspace"))
 	return ui.JoinVertical(blocks...)
 }

@@ -421,14 +421,7 @@ func (m *Model) View() string {
 	// Header, the optional navigation, a rule and the status bar always take a
 	// line; the body gets the rest, and is padded so the status bar sits on the
 	// last row of the terminal rather than floating after the content.
-	tabsLines := 0
-	if tabs != "" {
-		tabsLines = 1
-	}
-	available := m.height - 3 - tabsLines
-	if available < 1 {
-		available = 1
-	}
+	available := m.bodyLines()
 
 	chrome := header + "\n"
 	if tabs != "" {
@@ -649,10 +642,24 @@ func (m *Model) viewStatus() string {
 	return m.theme.StatusBar(m.width, left, right)
 }
 
-// contentWidth is the column budget. It grows with the terminal up to 120: a
-// full-screen environment should use the screen, but a paragraph stretched across
-// 200 columns is still unreadable.
-func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 120) }
+// contentWidth is the column budget: the whole terminal, less the frame's margin.
+// A full-screen environment uses the screen; prose is wrapped by the component
+// that draws it, not by an arbitrary page width.
+func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 400) }
+
+// bodyLines is the row budget between the rule and the status bar. Screens that
+// draw panes size them from this, so the layout fills the terminal at any height.
+func (m *Model) bodyLines() int {
+	tabs := 0
+	if m.width >= 72 {
+		tabs = 1
+	}
+	available := m.height - 3 - tabs
+	if available < 1 {
+		available = 1
+	}
+	return available
+}
 
 func (m *Model) margin() string { return "" }
 

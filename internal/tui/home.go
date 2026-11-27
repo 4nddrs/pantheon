@@ -57,10 +57,23 @@ func (m *Model) viewHome() string {
 
 	var blocks []string
 
-	blocks = append(blocks, m.banner(width))
-	blocks = append(blocks, theme.Title("What are we building today?"))
-	if summary := m.summary(); summary != "" {
-		blocks = append(blocks, theme.Faint(summary))
+	// On a wide terminal the mark and the question share a row, so the first
+	// screen uses its width instead of stacking everything against the left edge.
+	question := theme.Title("What are we building today?")
+	summary := ""
+	if m.summary() != "" {
+		summary = theme.Faint(m.summary())
+	}
+	greeting := theme.Muted(m.greeting())
+
+	// The mark needs its own width; the question needs a readable column. Only
+	// then do they share a row.
+	leftWidth := m.bannerWidth(width) + 2
+	if width >= 100 && leftWidth+32+4 <= width {
+		right := question + "\n" + summary + "\n" + greeting
+		blocks = append(blocks, ui.JoinColumns(m.banner(width), leftWidth, 4, right))
+	} else {
+		blocks = append(blocks, m.banner(width), question, summary, greeting)
 	}
 
 	latest, resuming := m.resumeCandidate()
@@ -93,14 +106,20 @@ func (m *Model) banner(width int) string {
 	if art := ui.BannerArt(width, m.glyphs.Unicode); art != nil {
 		return m.theme.Banner(art, columns) + "\n" +
 			m.theme.Secondary(m.glyphs.Logo) + "  " +
-			m.theme.Faint("CODE FOR THE LOVE OF IT.") + "\n" +
-			m.theme.Muted(m.greeting())
+			m.theme.Faint("CODE FOR THE LOVE OF IT.")
 	}
 
 	// Narrow or ASCII: the typeset wordmark, which still reads as the product
 	// instead of a clipped half-block.
-	return m.theme.Welcome(m.glyphs, "pantheon",
-		"code for the love of it.", m.greeting(), columns)
+	return m.theme.Welcome(m.glyphs, "pantheon", "code for the love of it.", "", columns)
+}
+
+// bannerWidth is the visible width of the landing mark at this width.
+func (m *Model) bannerWidth(width int) int {
+	if art := ui.BannerArt(width, m.glyphs.Unicode); art != nil {
+		return ui.ArtWidth(art)
+	}
+	return ui.WordmarkWidth("pantheon")
 }
 
 // revealWidth is how many columns the entrance has to draw: the art if it fits,

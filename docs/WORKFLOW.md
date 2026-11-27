@@ -79,11 +79,13 @@ it again.
 
 `pantheon` with no arguments opens the full-screen interface when stdout is a
 terminal; a pipe gets a plain summary instead, so scripts never see an alternate
-screen. The frames below are captured at 100×32.
+screen. The frames below are captured at 120×34.
 
 Every screen lives in the same shell: the mark and version at the top, the five
 primary sections, one hairline, the content, and a status bar that names the mode,
-the section and the shortcuts that fit. Panels are the only box, and the page itself
+the section and the shortcuts that fit. From 100 columns the list screens split into
+a master pane and a detail pane — explore and history both — and below that the panes
+stack into one column, because a split that does not fit is worse than no split. Panels are the only box, and the page itself
 is painted in the theme's colour — with colour off, the page is left to the
 terminal.
 
@@ -100,25 +102,20 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ```
 ◇ PANTHEON  0.1.0
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
-   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗
-   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║
-   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      What are we building today?
+   ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      3 challenges  ·  1 in progress
+   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      Good evening.
    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║
    ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
    ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
    ◇  CODE FOR THE LOVE OF IT.
-   Good evening.
 
-   What are we building today?
-
-   3 challenges  ·  1 in progress
-
-   ╭─ TODAY  2026-11-27 ────────────────────────────────────────────────────────────────────────╮
-   │ build-your-own-grep                                                 INTERMEDIATE · 2H · GO │
-   │ Implement the matching core of grep - literal and regular-expression search across lines,… │
-   │  t  open    w  resume                                                                      │
-   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ TODAY  2026-11-27 ────────────────────────────────────────────────────────────────────────────────────────────╮
+   │ build-your-own-grep                                                                     INTERMEDIATE · 2H · GO │
+   │ Implement the matching core of grep - literal and regular-expression search across lines, with case-insensiti… │
+   │  t  open    w  resume                                                                                          │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
 
@@ -129,7 +126,14 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
 
 
- NORMAL  HOME  3 CHALLENGES                                              T TODAY  E EXPLORE  ? HELP
+
+
+
+
+
+
+
+ NORMAL  HOME  3 CHALLENGES                                                          T TODAY  E EXPLORE  ? HELP  Q QUIT
 ```
 
 ### Explore
@@ -137,44 +141,46 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ```
 ◇ PANTHEON  0.1.0
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    category: any   difficulty: any   language: any   3 shown
 
-   ╭─ CHALLENGES ───────────────────────────────────────────────────────────────────────────────╮
-   │   build-your-own-grep                       INTERMEDIATE  2H  GO                           │
-   │   build-your-own-shell                      ADVANCED  3H  GO                               │
-   │   implement-a-hashmap                       INTERMEDIATE  1H30M  GO                        │
-   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ CHALLENGES ───────────────────────────────╮  ╭─ CHALLENGE ────────────────────────────────────────────────────╮
+   │   build-your-own-grep         INTERMEDIATE │  │ Build your own grep                                            │
+   │   build-your-own-shell        ADVANCED     │  │ A pattern-matching engine, from the inside out                 │
+   │   implement-a-hashmap         INTERMEDIATE │  │  LOW-LEVEL   INTERMEDIATE  2H                                  │
+   │                                            │  │                                                                │
+   │                                            │  │ Implement the matching core of grep - literal and              │
+   │                                            │  │ regular-expression search across lines, with case-insensitive  │
+   │                                            │  │ and inverted matching.                                         │
+   │                                            │  │                                                                │
+   │                                            │  │   languages    GO                                              │
+   │                                            │  │   version      1.0.0                                           │
+   │                                            │  │                                                                │
+   │                                            │  │  enter  open the challenge                                     │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   │                                            │  │                                                                │
+   ╰────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────────────────╯
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- NORMAL  EXPLORE  3 RESULTS                                              / SEARCH  F FILTER  ? HELP
+ NORMAL  EXPLORE  3 RESULTS                                                          / SEARCH  F FILTER  ? HELP  Q QUIT
 ```
 
 ### Challenge
 
 ```
-◇ PANTHEON  0.1.0                                                               build-your-own-grep
+◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    Build your own grep  A pattern-matching engine, from the inside out
 
     LOW-LEVEL  ·  INTERMEDIATE  · 2h · installed
@@ -183,13 +189,12 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
    language  [go]
 
-   Implement the matching core of grep - literal and regular-expression search across lines, with
-   case-insensitive and inverted matching.
+   Implement the matching core of grep - literal and regular-expression search across lines, with case-insensitive
+   and inverted matching.
 
-   INSTRUCTIONS  ────────────────────────────────────────────────────────────────────────────────
-   `grep` is one of the oldest tools you use every day, and one of the most under-appreciated.
-   Strip away the flags and it does one thing: **tell you which lines of a stream match a
-   pattern**.
+   INSTRUCTIONS  ────────────────────────────────────────────────────────────────────────────────────────────────────
+   `grep` is one of the oldest tools you use every day, and one of the most under-appreciated. Strip away the flags
+   and it does one thing: **tell you which lines of a stream match a pattern**.
 
     t  run the tests
     e  open your editor
@@ -203,7 +208,10 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 
 
 
- NORMAL  CHALLENGE  1.0.0                                                   S START  T TEST  ? HELP
+
+
+
+ NORMAL  CHALLENGE  1.0.0                                                               S START  T TEST  ? HELP  Q QUIT
 ```
 
 The author is shown because this is the screen where someone decides to run code
@@ -213,9 +221,9 @@ text belongs on a reading surface, not in a preview.
 ### Workspace
 
 ```
-◇ PANTHEON  0.1.0                                                               build-your-own-grep
+◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep
 
    1.0.0  ·  go  ·  attempted
@@ -244,7 +252,9 @@ text belongs on a reading surface, not in a preview.
 
 
 
- NORMAL  WORKSPACE  GO  ATTEMPTED                                          T TEST  E EDITOR  ? HELP
+
+
+ NORMAL  WORKSPACE  GO  ATTEMPTED                                                      T TEST  E EDITOR  ? HELP  Q QUIT
 ```
 
 ### History
@@ -252,36 +262,38 @@ text belongs on a reading surface, not in a preview.
 ```
 ◇ PANTHEON  0.1.0
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    0 completed  ·  1 in progress
 
-   ╭─ WORKSPACES ───────────────────────────────────────────────────────────────────────────────╮
-   │   build-your-own-grep                           1.0.0  go  attempted                       │
-   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+   ╭─ WORKSPACES ────────────────────────────────╮  ╭─ WORKSPACE ───────────────────────────────────────────────────╮
+   │   build-your-own-grep    1.0.0  go          │  │ build-your-own-grep                                           │
+   │                                             │  │ 1.0.0  ·  go  ·  attempted                                    │
+   │                                             │  │                                                               │
+   │                                             │  │   location    /tmp/walk/data/workspaces/build-your-own-grep   │
+   │                                             │  │                                                               │
+   │                                             │  │   opened      2h ago                                          │
+   │                                             │  │                                                               │
+   │                                             │  │  enter  open the workspace                                    │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   │                                             │  │                                                               │
+   ╰─────────────────────────────────────────────╯  ╰───────────────────────────────────────────────────────────────╯
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- NORMAL  HISTORY  1 WORKSPACE                                                    ENTER OPEN  ? HELP
+ NORMAL  HISTORY  1 WORKSPACE                                                                ENTER OPEN  ? HELP  Q QUIT
 ```
 
 A history that only remembers successes is a leaderboard, not a record: the failed
@@ -318,21 +330,20 @@ Accepting is an act, not a setting: `--yes` in a script, or the prompt in a
 terminal — or the same notice as a panel in the interface:
 
 ```
-◇ PANTHEON  0.1.0                                                                           consent
+◇ PANTHEON  0.1.0                                                                                               consent
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
-   ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────╮
-   │   challenge    build-your-own-grep                                                         │
-   │   version      1.0.0  go                                                                   │
-   │   author       Pantheon                                                                    │
-   │   code         the starter and the test suite will be built and run                        │
-   │   risk         This runs as you, on this machine: it can read your files, use your         │
-   │                network, and write where you can write. Pantheon limits time and output. It │
-   │                is not a sandbox.                                                           │
-   │   docs         docs/SECURITY.md                                                            │
-   │                                                                                            │
-   │  y  run it    n  cancel                                                                    │
-   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   ╭─ BEFORE THIS RUNS ─────────────────────────────────────────────────────────────────────────────────────────────╮
+   │   challenge    build-your-own-grep                                                                             │
+   │   version      1.0.0  go                                                                                       │
+   │   author       Pantheon                                                                                        │
+   │   code         the starter and the test suite will be built and run                                            │
+   │   risk         This runs as you, on this machine: it can read your files, use your network, and write where    │
+   │                you can write. Pantheon limits time and output. It is not a sandbox.                            │
+   │   docs         docs/SECURITY.md                                                                                │
+   │                                                                                                                │
+   │  y  run it    n  cancel                                                                                        │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
 
@@ -349,7 +360,10 @@ terminal — or the same notice as a panel in the interface:
 
 
 
- NORMAL  CONSENT  GO  ATTEMPTED                                                     Y RUN  N CANCEL
+
+
+
+ NORMAL  CONSENT  GO  ATTEMPTED                                                                 Y RUN  N CANCEL  Q QUIT
 ```
 
 After accepting, the suite runs with your own toolchain:
@@ -392,12 +406,12 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 ### Results, in the interface
 
 ```
-◇ PANTHEON  0.1.0                                                               build-your-own-grep
+◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
     HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep  1.0.0  go
 
-   ✗ 10 failed   0 passed in 164ms
+   ✗ 10 failed   0 passed in 161ms
 
      › ✗ challenge/TestMatchLiteralSubstring
        ✗ challenge/TestMatchTreatsPatternAsRegularExpression
@@ -423,7 +437,9 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 
 
 
- NORMAL  RESULTS  1.0.0                                                   D DETAIL  T RERUN  ? HELP
+
+
+ NORMAL  RESULTS  1.0.0                                                               D DETAIL  T RERUN  ? HELP  Q QUIT
 ```
 
 ## 6. Where the bytes go
@@ -494,5 +510,5 @@ pantheon test          # refuses until accepted
 pantheon test --yes    # runs the suite
 ```
 
-The interface frames were captured with `tmux` at 100×32 and `capture-pane`, which
+The interface frames were captured with `tmux` at 120×34 and `capture-pane`, which
 is also how the layout is checked by hand: every line must fit the width.

@@ -105,3 +105,14 @@ Shortcuts became keycaps (`ui.Key`, `ui.Action`), selection became a filled row
 (`ui.FillRow`, which restores the surface after every nested reset), and badges became
 pills. Without colour or on the terminal-native theme the same screens fall back to a
 chevron and plain text, so the layout does not depend on fills.
+
+### Revision — panes, and the whole terminal
+
+The layout was a single column against the left edge. It is now a pane layout:
+`PanelSize` gives a pane a fixed height, `JoinColumns` places two panes side by side
+with ANSI-aware padding, and the screens use them. Explore and history are
+master-detail at 100+ columns and stack below that; home puts the wordmark and the
+question on one row when both fit. The content budget is the terminal width, not a
+capped page.
+
+Verified at 120x34, 80x28 and 56x24, and by the layout test at 56/80/120/200.
