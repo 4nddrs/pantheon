@@ -1,0 +1,71 @@
+# Release configuration. Nothing here publishes anything by itself: the GitHub
+# workflow that calls it is manual-dispatch only (see .github/workflows/release.yml).
+version: 2
+
+project_name: pantheon
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: pantheon
+    main: ./cmd/pantheon
+    binary: pantheon
+    env:
+      # No cgo: SQLite is the pure-Go driver, so every target cross-compiles
+      # without a platform toolchain (ADR-001).
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      # Windows on arm64 is untested; shipping an untested binary is worse than
+      # not shipping one.
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X github.com/4nddrs/pantheon/internal/buildinfo.Version={{.Version}}
+      - -X github.com/4nddrs/pantheon/internal/buildinfo.Commit={{.Commit}}
+      - -X github.com/4nddrs/pantheon/internal/buildinfo.Date={{.CommitDate}}
+
+archives:
+  - id: default
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - LICENSE*
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  use: git
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^feat'
+      order: 0
+    - title: Fixes
+      regexp: '^fix'
+      order: 1
+    - title: Documentation
+      regexp: '^docs'
+      order: 2
+    - title: Other
+      order: 999
+
+release:
+  github:
+    owner: 4nddrs
+    name: pantheon
+  draft: true
+  prerelease: auto
+  footer: |
+    Pantheon is not a sandbox. Challenge code runs with your privileges on your
+    machine. See docs/SECURITY.md before running content you did not write.

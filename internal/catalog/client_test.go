@@ -43,7 +43,7 @@ func TestFetchFromLocalFile(t *testing.T) {
 func TestFetchRemoteAndCache(t *testing.T) {
 	const etag = `"v1"`
 	requests := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
 		if r.Header.Get("If-None-Match") == etag {
 			w.WriteHeader(http.StatusNotModified)
@@ -56,6 +56,7 @@ func TestFetchRemoteAndCache(t *testing.T) {
 
 	cachePath := filepath.Join(t.TempDir(), "catalog.json")
 	client := NewClient(cachePath)
+	client.HTTP = server.Client()
 
 	first, err := client.Fetch(context.Background(), server.URL+"/catalog.json", true)
 	if err != nil {
@@ -90,13 +91,14 @@ func TestFetchRemoteAndCache(t *testing.T) {
 }
 
 func TestFetchErrorsDoNotDestroyTheCache(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
 
 	cachePath := filepath.Join(t.TempDir(), "catalog.json")
 	client := NewClient(cachePath)
+	client.HTTP = server.Client()
 
 	good := &FetchResult{
 		Catalog:   mustLoad(t, body(entry("a"))),
@@ -116,13 +118,14 @@ func TestFetchErrorsDoNotDestroyTheCache(t *testing.T) {
 }
 
 func TestFetchRejectsInvalidSchemaWithoutCaching(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"schema_version":"1.0"}`))
 	}))
 	defer server.Close()
 
 	cachePath := filepath.Join(t.TempDir(), "catalog.json")
 	client := NewClient(cachePath)
+	client.HTTP = server.Client()
 
 	if _, err := client.Fetch(context.Background(), server.URL+"/catalog.json", false); err == nil {
 		t.Fatal("an invalid catalog must be rejected")
@@ -133,12 +136,13 @@ func TestFetchRejectsInvalidSchemaWithoutCaching(t *testing.T) {
 }
 
 func TestFetchRejectsOversizedBody(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(strings.Repeat("x", 4096)))
 	}))
 	defer server.Close()
 
 	client := NewClient(filepath.Join(t.TempDir(), "catalog.json"))
+	client.HTTP = server.Client()
 	client.MaxBytes = 1024
 
 	if _, err := client.Fetch(context.Background(), server.URL+"/catalog.json", false); err == nil {
@@ -171,3 +175,10 @@ func mustLoad(t *testing.T, document string) *Catalog {
 }
 
 func nowUTC() time.Time { return time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC) }
+
+func TestFetchRefusesPlaintextRemote(t *testing.T) {
+	client := NewClient(filepath.Join(t.TempDir(), "catalog.json"))
+	if _, err := client.Fetch(context.Background(), "http://example.org/catalog.json", false); err == nil {
+		t.Fatal("http catalogs must be refused")
+	}
+}

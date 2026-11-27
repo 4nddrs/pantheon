@@ -97,6 +97,12 @@ func (c *Client) Fetch(ctx context.Context, source string, conditional bool) (*F
 		return &FetchResult{Catalog: cat, Raw: data, FetchedAt: time.Now().UTC()}, nil
 	}
 
+	if !strings.HasPrefix(source, "https://") {
+		// Same reason as packages: an unauthenticated catalog can be rewritten,
+		// including the digests that are supposed to protect the content.
+		return nil, fmt.Errorf("refusing to fetch a catalog over an insecure scheme: %s", source)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
 	if err != nil {
 		return nil, err

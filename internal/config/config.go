@@ -145,6 +145,11 @@ func ValidateSource(source string) error {
 		return nil
 	}
 	if IsURL(source) {
+		// A plaintext catalog is a man-in-the-middle vector for the SHA-256
+		// values themselves, which would defeat package verification.
+		if !strings.HasPrefix(source, "https://") {
+			return fmt.Errorf("challenge.source %q must use https", source)
+		}
 		return nil
 	}
 	if !filepath.IsAbs(source) {

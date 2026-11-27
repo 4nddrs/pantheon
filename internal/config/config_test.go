@@ -202,3 +202,16 @@ func TestWriteDefaultRefusesToOverwrite(t *testing.T) {
 		t.Errorf("theme = %q", loaded.Config.Theme)
 	}
 }
+
+func TestPlaintextHTTPSourceIsRejected(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "config.yaml", "challenge:\n  source: http://example.org/catalog.json\n")
+
+	_, err := Load(path)
+	if err == nil {
+		t.Fatal("a plaintext catalog source must be rejected: the digests it carries are unauthenticated")
+	}
+	if !strings.Contains(err.Error(), "https") {
+		t.Errorf("the error should name the requirement, got %v", err)
+	}
+}
