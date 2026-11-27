@@ -160,3 +160,11 @@ two-line description, the checks bar with `0/10` and the last run, and one prima
 action with the secondary keys kept light. The filesystem path left the card (it
 belongs in the workspace), "more challenges" rows carry `GO · ~3H` with a blank line
 between them, and the session log uses short lines with the time on the right edge.
+
+### Revision — depth and a live side pane
+
+The focused surface follows the keyboard: the card is accented at rest and dims when
+the challenge list takes focus. The lower panes expand to a clean row above the status
+bar. The progress bar gained rails so an empty track reads as a bar at 0%. Browsing
+`more challenges` swaps the right pane from the session log to a live preview of the
+selected challenge, and escape restores it.

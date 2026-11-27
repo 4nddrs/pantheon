@@ -56,9 +56,11 @@ type Model struct {
 	// it": the reduced-motion state, and the final state of the entrance.
 	reveal int
 
-	// nextCursor is the selection in the home screen's "up next" list; -1 means no
-	// selection, which keeps Enter as "resume".
+	// nextCursor is the selection in the home screen's challenge list; -1 means no
+	// selection, which keeps Enter as "resume". gridShown records whether the list
+	// was on screen at the last render, so Enter never acts on an invisible row.
 	nextCursor int
+	gridShown  bool
 
 	// sized is false until the terminal has told us its real dimensions. Painting
 	// a guessed 80x24 frame into a terminal of another size makes the renderer's

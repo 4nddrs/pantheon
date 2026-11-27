@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/4nddrs/pantheon/internal/ui"
 )
 
@@ -150,5 +152,32 @@ func TestHomeHeaderHasNoStreak(t *testing.T) {
 	}
 	if !strings.Contains(view, "last 7 days") {
 		t.Errorf("the activity histogram should be labelled:\n%s", view)
+	}
+}
+
+// TestBrowsingSwapsTheSidePane: the right pane follows the keyboard — the session
+// log at rest, the preview while a challenge is under the cursor.
+func TestBrowsingSwapsTheSidePane(t *testing.T) {
+	svc := fakeService{catalog: sampleCatalog()}
+	model := newTestModelAt(t, svc, fixedDate())
+	model = resize(model, 120, 34)
+	model = send(model, catalogLoadedMsg{catalog: svc.catalog})
+
+	if !strings.Contains(model.View(), "SESSION LOG") {
+		t.Fatalf("at rest the side pane should be the session log:\n%s", model.View())
+	}
+
+	model = press(model, "j")
+	view := model.View()
+	if !strings.Contains(view, "PREVIEW") {
+		t.Errorf("browsing should swap the side pane for the preview:\n%s", view)
+	}
+	if !strings.Contains(view, "GO") || !strings.Contains(view, "~") {
+		t.Errorf("the preview should carry the challenge metadata:\n%s", view)
+	}
+
+	model = pressSpecial(model, tea.KeyEsc)
+	if !strings.Contains(model.View(), "SESSION LOG") {
+		t.Errorf("escape should clear the selection and restore the log")
 	}
 }

@@ -608,8 +608,12 @@ func (t Theme) Progress(g Glyphs, done, total, width int) string {
 	}
 
 	filled := done * width / total
-	return t.Success(strings.Repeat(g.ProgressFilled, filled)) +
+	bar := t.Success(strings.Repeat(g.ProgressFilled, filled)) +
 		t.Faint(strings.Repeat(g.ProgressEmpty, width-filled))
+	// Rails make the track visible at 0%: without them an empty bar is a flat grey
+	// line that reads as decoration rather than as progress.
+	rail := t.Faint(g.Border.Vertical)
+	return rail + bar + rail
 }
 
 // chip renders text on a filled background. Nested styling is not allowed here:

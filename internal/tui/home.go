@@ -146,8 +146,6 @@ func (m *Model) viewHome() string {
 		return m.homeWithoutCatalog()
 	}
 
-	var blocks []string
-
 	// Header: the mark on the left, the state of the workshop on the right. Below
 	// 100 columns they stack rather than squeeze.
 	left := m.banner(width)
@@ -157,19 +155,31 @@ func (m *Model) viewHome() string {
 		m.activityLine()
 
 	leftWidth := m.bannerWidth(width) + 2
+	header := left + "\n\n" + right
 	if width >= 100 && leftWidth+34+4 <= width {
-		blocks = append(blocks, ui.JoinColumns(left, leftWidth, 4, right))
-	} else {
-		blocks = append(blocks, left, right)
+		header = ui.JoinColumns(left, leftWidth, 4, right)
 	}
 
-	blocks = append(blocks, m.focusCard(width))
-
-	if grid := m.homeGrid(width); grid != "" {
-		blocks = append(blocks, grid)
+	// The focus follows the keyboard: browsing the list dims the card and lights the
+	// list, so the eye always knows where the next key will land.
+	cardTone := ui.PanelFocused
+	listTone := ui.PanelDefault
+	if m.nextCursor >= 0 {
+		cardTone, listTone = ui.PanelSubtle, ui.PanelFocused
 	}
 
-	return ui.JoinVertical(blocks...)
+	card := m.focusCard(width, cardTone)
+
+	// Two separators between the three blocks, and one clean row before the status
+	// bar: the panes take everything that is left.
+	gridHeight := m.bodyLines() - lineCount(header) - lineCount(card) - 3
+	grid := m.homeGrid(width, gridHeight, listTone)
+	m.gridShown = grid != ""
+
+	if grid == "" {
+		return ui.JoinVertical(header, card)
+	}
+	return ui.JoinVertical(header, card, grid)
 }
 
 // banner is the landing mark: the largest wordmark the width can hold, revealed
@@ -299,7 +309,7 @@ func (m *Model) attemptsThisWeek() []Attempt {
 // focusCard is the one thing the screen is about: today's challenge when there is
 // no workspace, the workspace to resume when there is. It breathes: the title, the
 // metadata, the description, the progress and the actions each get their own air.
-func (m *Model) focusCard(width int) string {
+func (m *Model) focusCard(width int, tone ui.PanelTone) string {
 	theme, g := m.theme, m.glyphs
 
 	latest, resuming := m.resumeCandidate()
@@ -350,7 +360,7 @@ func (m *Model) focusCard(width int) string {
 	lines = append(lines, "")
 	lines = append(lines, actions)
 
-	return theme.Panel(g, title, strings.Join(lines, "\n"), width, ui.PanelFocused)
+	return theme.Panel(g, title, strings.Join(lines, "\n"), width, tone)
 }
 
 // actionRow keeps one primary action and puts the secondary keys on their own line
@@ -500,57 +510,56 @@ func firstLanguage(languages []string) string {
 
 // gridVisible reports whether the lower panes are on screen. A selection that
 // cannot be seen must not capture Enter.
-func (m *Model) gridVisible() bool {
-	return m.catalog != nil && m.bodyLines()-16 >= 7
-}
+func (m *Model) gridVisible() bool { return m.gridShown }
 
-// homeGrid gives the lower half of the screen its content: what to build next and
-// what happened lately. The panes hug their rows — one line of air above and below —
-// instead of stretching to an arbitrary height and filling the pane with nothing.
-func (m *Model) homeGrid(width int) string {
+// homeGrid is the lower half: the challenge list and a pane that follows it —
+// the preview while browsing, the session log when nothing is selected. It fills
+// the body down to a clean row above the status bar.
+func (m *Model) homeGrid(width, height int, listTone ui.PanelTone) string {
 	theme, g := m.theme, m.glyphs
 
-	available := m.bodyLines() - 16 // header, card and their separators
-	if available < 7 {
+	if height < 4 {
 		return ""
 	}
 
-	if width < 90 {
-		left := m.nextUpContent(width - 4)
-		leftHeight := ui.Clamp(lineCount(left)+4, 6, available)
-		blocks := []string{theme.PanelSize(g, "more challenges", padPane(left), width, leftHeight,
-			ui.PanelDefault)}
-
-		if remaining := available - leftHeight - 1; remaining >= 7 {
-			right := m.sessionContent(width - 4)
-			blocks = append(blocks, theme.PanelSize(g, "session log", padPane(right),
-				width, ui.Clamp(lineCount(right)+4, 6, remaining), ui.PanelDefault))
-		}
-		return ui.JoinVertical(blocks...)
+	// At a narrow or short terminal the list stands alone; a preview squeezed into
+	// three rows is worse than no preview.
+	if width < 100 || height < 9 {
+		return theme.PanelSize(g, "more challenges", m.nextUpContent(width-4), width, height,
+			listTone)
 	}
 
 	leftWidth := (width - 2) / 2
 	rightWidth := width - leftWidth - 2
 
-	leftContent := m.nextUpContent(leftWidth - 4)
-	rightContent := m.sessionContent(rightWidth - 4)
+	left := theme.PanelSize(g, "more challenges", m.nextUpContent(leftWidth-4), leftWidth,
+		height, listTone)
 
-	height := ui.Clamp(maxInt(lineCount(leftContent), lineCount(rightContent))+4, 7, available)
-
-	left := theme.PanelSize(g, "more challenges", padPane(leftContent), leftWidth, height,
-		ui.PanelDefault)
-	right := theme.PanelSize(g, "session log", padPane(rightContent), rightWidth, height,
-		ui.PanelDefault)
+	title, content := "session log", m.sessionContent(rightWidth-4)
+	if m.nextCursor >= 0 {
+		title, content = "preview", m.previewContent(rightWidth-4)
+	}
+	right := theme.PanelSize(g, title, content, rightWidth, height, ui.PanelSubtle)
 
 	return ui.JoinColumns(left, leftWidth, 2, right)
 }
 
-// padPane gives a pane one blank line above and below its rows.
-func padPane(content string) string {
-	if content == "" {
-		return ""
+// previewContent describes the challenge under the cursor: what it is, what it
+// costs, and how to open it.
+func (m *Model) previewContent(width int) string {
+	theme, g := m.theme, m.glyphs
+	entries := m.nextUp()
+	if m.nextCursor < 0 || m.nextCursor >= len(entries) {
+		return theme.Faint("move with j/k to preview a challenge")
 	}
-	return "\n" + content + "\n"
+	entry := entries[m.nextCursor]
+
+	head := theme.Lavender(ui.Truncate(entry.Title, width, g.Ellipsis)) + "\n" +
+		m.metaLine(firstLanguage(entry.Languages), entry.Difficulty, entry.DisplayTime())
+
+	body := theme.Muted(twoLines(entry.Description, width, g.Ellipsis))
+
+	return ui.JoinVertical(head, body, theme.Action("enter", "open"))
 }
 
 func lineCount(s string) int {
