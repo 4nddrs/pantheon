@@ -230,7 +230,7 @@ Output is pipe-safe, degrades without color, and respects `NO_COLOR`.
 
 Not built, not designed, not promised:
 
-- `pantheon today` (needs a catalog large enough to matter; a deterministic date-hash pick is trivial later).
+- ~~`pantheon today`~~ — built; the selection rule is ADR-013.
 - Multiple challenge sources.
 - Accounts, profiles, statistics, recommendation.
 - Remote evaluation.

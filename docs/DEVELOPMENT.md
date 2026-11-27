@@ -11,6 +11,7 @@ Everything you need to build, test, and reason about Pantheon Core locally.
 | Go | 1.24 or newer | `go.mod` declares `go 1.24` |
 | make | any | Convenience targets; every command works without it |
 | golangci-lint | optional | `make lint` falls back to `go vet` when absent |
+| GoReleaser | v2, optional | release snapshots only (§10) |
 
 No C toolchain is needed. SQLite is the pure-Go `modernc.org/sqlite` driver, so
 `go build` and GoReleaser cross-compilation work without cgo (ADR-001).
@@ -139,6 +140,7 @@ catalog is used and the command says so.
 | `internal/runner/golang` | Go, suite and script modes |
 | `internal/runner/crunner` | C, suite (TAP) and script modes |
 | `internal/packages` | download, verify, extract, install |
+| `internal/today` | the daily challenge rule (ADR-013) |
 | `internal/editor` | launching the user's editor |
 | `internal/testkit` | fixture challenges used by the tests |
 | `internal/ui` | themes, glyph sets, spacing, components |
@@ -221,7 +223,45 @@ The interface performs no I/O: everything goes through `tui.Service`, implemente
 `cli.tuiAdapter`. A handler that blocks freezes the render loop, so new work is a
 `tea.Cmd`, never a direct call.
 
-## 10. Conventions
+## 10. Release snapshots
+
+`.goreleaser.yaml` builds the five shipping targets — `linux/amd64`, `linux/arm64`,
+`darwin/amd64`, `darwin/arm64`, `windows/amd64` — with `CGO_ENABLED=0`, so no cross
+toolchain is required. Nothing in the local path publishes, tags, or uploads.
+
+```bash
+goreleaser check                     # validate .goreleaser.yaml
+goreleaser build --snapshot --clean  # build every target into dist/
+```
+
+If GoReleaser is missing:
+
+```bash
+go install github.com/goreleaser/goreleaser/v2@latest
+```
+
+The snapshot version is derived from git and marked as a snapshot
+(`0.0.0-SNAPSHOT-<commit>` in a repository without tags), so a snapshot binary can
+never be mistaken for a release.
+
+Binaries land in `dist/<project>_<goos>_<goarch>[_<goarm>]/pantheon` — for example:
+
+```
+dist/pantheon_linux_amd64_v1/pantheon
+dist/pantheon_linux_arm64_v8.0/pantheon
+dist/pantheon_darwin_amd64_v1/pantheon
+dist/pantheon_darwin_arm64_v8.0/pantheon
+dist/pantheon_windows_amd64_v1/pantheon.exe
+```
+
+`dist/` is gitignored. The `linux_amd64_v1` suffix is Go's microarchitecture tag,
+not a second build: check with `./dist/pantheon_linux_amd64_v1/pantheon version`.
+
+Publishing is a separate, deliberately manual workflow (`.github/workflows/release.yml`)
+that requires typing `release` to confirm. Do not run `goreleaser release` locally:
+it uploads.
+
+## 11. Conventions
 
 - **Errors are user-facing.** If a message cannot tell the user what to do next,
   it is not finished.

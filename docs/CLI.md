@@ -115,8 +115,33 @@ Version, commit, build date, Go version, OS and architecture.
 
 ## `pantheon today`
 
-**Not implemented.** Exits with code `3`. It needs a documented selection rule, and
-inventing one quietly would be worse than leaving the gap visible.
+Prints the challenge the catalog names for today's local date, and the command that
+starts it.
+
+```
+pantheon today
+```
+
+The pick is read from the **cached** catalog only: no network, no account, and
+nothing stored. It is the same challenge for the whole local day, a different one
+tomorrow, and every challenge in the catalog is shown before any repeats.
+
+The rule, in one line:
+
+> The challenges this build can run, ordered by challenge id, take turns. Today's
+> date selects one of them: `days since 1970-01-01 mod number of challenges`.
+
+Two consequences worth knowing:
+
+- Changing the catalog (a `sync` that adds or removes a challenge) can change which
+  challenge a given date selects. The rotation is defined against the catalog, not
+  against a snapshot of it.
+- A catalog with one challenge is the same challenge every day. That is the honest
+  answer, not a failure.
+
+With no cached catalog the command says how to get one (`pantheon sync`, or
+`challenge.source`). It never fetches on its own. See
+[ADR-013](adr/ADR-013-daily-challenge-selection.md).
 
 ---
 
@@ -168,3 +193,6 @@ macOS, `%LOCALAPPDATA%\pantheon` on Windows ([ADR-010](adr/ADR-010-platform-nati
 | `?` | All shortcuts |
 | `q` / `esc` | Back |
 | `ctrl+c` | Quit |
+
+On the home screen, `t` opens today's challenge (ADR-013), `e` explores, `w` resumes
+the last workspace, `H` shows history and `r` refreshes the catalog.

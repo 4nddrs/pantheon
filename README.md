@@ -9,8 +9,8 @@ respects the terminal, editor, and toolchain you already use.
 
 > **Status: Phase 05 — visual identity.** Running `pantheon` opens a full-screen
 > interface: browse, inspect, choose a language, create a workspace, open your own
-> editor, run the tests, and see the result without leaving the terminal. The
-> `today` command is still an honest gap.
+> editor, run the tests, and see the result without leaving the terminal.
+> `pantheon today` names one challenge for the local date, from the cached catalog.
 
 ## Install
 
@@ -22,10 +22,14 @@ make install        # or: go install ./cmd/pantheon
 
 Requires Go 1.24+. No C toolchain: SQLite is the pure-Go driver.
 
+Release snapshots for every supported platform are built with GoReleaser without
+publishing anything — see [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) §10.
+
 ## Use
 
 ```bash
 pantheon                               # the interface
+pantheon today                         # one challenge for today, offline
 pantheon sync                          # fetch and validate the catalog
 pantheon explore                       # list what is available
 pantheon start build-your-own-grep     # download, verify, create a workspace, open your editor
@@ -37,8 +41,7 @@ pantheon cache list                    # what is downloaded and what is in use
 
 | Command | State |
 | --- | --- |
-| `pantheon` (interface), `sync`, `explore`, `start`, `test`, `history`, `cache`, `config`, `version` | working |
-| `today` | named gap, exit code 3 |
+| `pantheon` (interface), `today`, `sync`, `explore`, `start`, `test`, `history`, `cache`, `config`, `version` | working |
 
 ## The interface
 
@@ -46,15 +49,15 @@ Six screens, one frame, keyboard only.
 
 | | |
 | --- | --- |
-| **home** | a greeting, the workspace to resume, a count, shortcuts |
+| **home** | a greeting, today's challenge, the workspace to resume, a count, shortcuts |
 | **explore** | categories, difficulty, languages, search |
 | **challenge** | metadata, language selection, instructions, actions |
 | **workspace** | challenge, language, location, last result |
 | **results** | passed / failed / skipped / build error / timeout, per-test detail |
 | **history** | completed and in-progress, no gamification |
 
-`e` explore · `w` continue · `H` history · `j/k` move · `enter` open · `?` all
-shortcuts · `q` back · `ctrl+c` quit.
+`e` explore · `t` today · `w` continue · `H` history · `j/k` move · `enter` open ·
+`?` all shortcuts · `q` back · `ctrl+c` quit.
 
 Themes: `default`, `nord`, `catppuccin`, `gruvbox`, `mono`, and `terminal` — which
 uses your terminal's own sixteen colours. Set `theme` in the configuration file.

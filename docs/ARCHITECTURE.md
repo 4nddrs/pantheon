@@ -81,7 +81,8 @@ pantheon/
 │   │   ├── golang/          # Go: suite and script modes
 │   │   └── crunner/         # C: suite (TAP) and script modes
 │   ├── ui/                  # design system: themes, capability detection
-│   └── tui/                 # (pending) Bubble Tea frontend
+│   ├── today/               # the daily challenge rule (ADR-013)
+│   └── tui/                 # Bubble Tea frontend
 └── docs/
 ```
 
@@ -104,6 +105,7 @@ pantheon/
 | `security` | Containment checks for untrusted paths | Decide policy; callers do |
 | `runner` | Runner contract, result model, registry, case comparison | Be imported by `store` or `challenge` |
 | `runner/exec` | Timeouts, process-group kill, output caps, environment allowlist | Know what language it runs |
+| `today` | Map a local date to one catalog entry (ADR-013) | Do I/O, store state, or know about accounts |
 | `ui` | Semantic styles and colour capability detection | Contain business logic |
 | `tui` *(pending)* | Interactive frontend | Print outside the Tea program |
 | `assets` | Embed the published schemas | Be modified at runtime |
@@ -246,6 +248,18 @@ cli/start
   └─► runner.Probe           report a missing toolchain next to the remedy
 ```
 
+### `pantheon today`
+
+```
+cli/today
+  └─► cached catalog (never the network, never the configured source directly)
+  └─► today.Pick(catalog, now)   pure: id order rotated by the local date (ADR-013)
+  └─► cli: print the id, the metadata, and the `pantheon start` command
+```
+
+The home screen calls the same function over the catalog it already holds, so the
+suggestion and the command cannot disagree, and neither can block on a fetch.
+
 ### `pantheon test`
 
 ```
@@ -373,7 +387,7 @@ Explicitly **not** designed now: accounts, profiles, remote evaluation, communit
 
 | Area | State after Phase 03 |
 | --- | --- |
-| CLI surface | All nine verbs exist. `version`, `config`, `explore`, `history`, `help` are functional; `start`, `test`, `today`, `sync` exit with code 3 and name the missing component. |
+| CLI surface | All nine verbs exist and are functional: `version`, `config`, `explore`, `history`, `start`, `test`, `sync`, `cache`, `today`. |
 | Configuration | Loading, validation, provenance, editor resolution, documented defaults. |
 | Storage | SQLite with one migration; tables for challenges, versions, workspaces, progress, sessions, attempts, preferences. |
 | Manifest support | YAML, JSON Schema 2020-12, and semantic validation matching the published contract. |
