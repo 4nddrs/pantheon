@@ -403,8 +403,22 @@ const (
 // It is the only box in the interface, and the reason screens no longer draw
 // their own rules: structure comes from one component, so it cannot drift.
 func (t Theme) Panel(g Glyphs, title, content string, width int, tone PanelTone) string {
+	// Only a single trailing newline is an artefact; any further blank lines are
+	// padding a pane was sized with, and must survive.
+	lines := strings.Split(content, "\n")
+	if len(lines) > 1 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	if strings.TrimSpace(content) == "" {
+		lines = []string{""}
+	}
+	return t.panelLines(g, title, lines, width, tone)
+}
+
+// panelLines draws a panel around lines that are already padded to their height.
+func (t Theme) panelLines(g Glyphs, title string, lines []string, width int, tone PanelTone) string {
 	if width < 6 {
-		return content
+		return strings.Join(lines, "\n")
 	}
 
 	borderColor := t.palette.Border
@@ -440,15 +454,6 @@ func (t Theme) Panel(g Glyphs, title, content string, width int, tone PanelTone)
 		b.WriteString(border(bs.TopLeft+strings.Repeat(bs.Horizontal, inner)+bs.TopRight) + "\n")
 	}
 
-	// Only a single trailing newline is an artefact; any further blank lines are
-	// padding a pane was sized with, and must survive.
-	lines := strings.Split(content, "\n")
-	if len(lines) > 1 && lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	if strings.TrimSpace(content) == "" {
-		lines = []string{""}
-	}
 	for _, line := range lines {
 		b.WriteString(border(bs.Vertical))
 		b.WriteString(" " + padVisible(line, contentWidth) + " ")
@@ -723,7 +728,7 @@ func (t Theme) PanelSize(g Glyphs, title, content string, width, height int, ton
 		return t.Panel(g, title, content, width, tone)
 	}
 
-	lines := strings.Split(strings.TrimRight(content, "\n"), "\n")
+	lines := strings.Split(content, "\n")
 	if strings.TrimSpace(content) == "" {
 		lines = nil
 	}
@@ -733,7 +738,7 @@ func (t Theme) PanelSize(g Glyphs, title, content string, width, height int, ton
 	if len(lines) > height-2 {
 		lines = lines[:height-2]
 	}
-	return t.Panel(g, title, strings.Join(lines, "\n"), width, tone)
+	return t.panelLines(g, title, lines, width, tone)
 }
 
 // JoinColumns places two blocks side by side, padding the left one to its width.

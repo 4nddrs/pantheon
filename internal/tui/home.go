@@ -366,7 +366,6 @@ func (m *Model) focusCard(width int, tone ui.PanelTone) string {
 	lines = append(lines, meta)
 	lines = append(lines, "")
 	lines = append(lines, theme.Muted(twoLines(description, width-4, g.Ellipsis)))
-	lines = append(lines, "")
 	lines = append(lines, ui.Truncate(progress, width-4, g.Ellipsis))
 	lines = append(lines, "")
 	lines = append(lines, actions)
@@ -535,7 +534,7 @@ func (m *Model) homeGrid(width, height int, listTone ui.PanelTone) string {
 
 	// At a narrow or short terminal the list stands alone; a preview squeezed into
 	// three rows is worse than no preview.
-	if width < 100 || height < 9 {
+	if width < 100 || height < 8 {
 		return theme.PanelSize(g, "more challenges", m.nextUpContent(width-4), width, height,
 			listTone)
 	}
