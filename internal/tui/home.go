@@ -297,8 +297,8 @@ func (m *Model) attemptsThisWeek() []Attempt {
 }
 
 // focusCard is the one thing the screen is about: today's challenge when there is
-// no workspace, the workspace to resume when there is. Progress comes from the last
-// recorded attempt, which is the only progress that exists.
+// no workspace, the workspace to resume when there is. It breathes: the title, the
+// metadata, the description, the progress and the actions each get their own air.
 func (m *Model) focusCard(width int) string {
 	theme, g := m.theme, m.glyphs
 
@@ -314,35 +314,71 @@ func (m *Model) focusCard(width int) string {
 	}
 
 	var lines []string
+	name := ""
+	meta := ""
+	description := ""
+	progress := ""
+	actions := ""
+
 	switch {
 	case resuming:
-		badges := []string{
-			theme.BadgeInfo(latest.Language),
-			theme.BadgeWarn(m.difficultyOf(latest.ChallengeID)),
-			theme.BadgeMuted("~" + m.timeOf(latest.ChallengeID)),
-		}
-		lines = append(lines, m.titleAndBadges(latest.ChallengeID, badges, width-4)...)
-		lines = append(lines, theme.Muted(twoLines(m.descriptionOf(latest.ChallengeID), width-4, g.Ellipsis)))
-		lines = append(lines, theme.Field(g, "files",
-			ui.Truncate(latest.Path, width-18, g.Ellipsis), 8))
-		lines = append(lines, ui.Truncate(m.attemptLine(latest), width-4, g.Ellipsis))
-		lines = append(lines, theme.Action("enter", "open workspace")+"   "+
-			theme.Action("e", "editor")+"   "+theme.Action("t", "run tests")+
-			"   "+theme.Action("s", "switch"))
+		name = latest.ChallengeID
+		meta = m.metaLine(firstLanguage([]string{latest.Language}),
+			m.difficultyOf(latest.ChallengeID), m.timeOf(latest.ChallengeID))
+		description = m.descriptionOf(latest.ChallengeID)
+		progress = m.attemptLine(latest)
+		actions = m.actionRow(width-4, theme.Action("enter", "open workspace"),
+			[][2]string{{"e", "editor"}, {"t", "tests"}, {"s", "switch"}})
 	case target != nil:
-		badges := []string{
-			theme.BadgeInfo(firstLanguage(target.Languages)),
-			theme.BadgeWarn(target.Difficulty),
-			theme.BadgeMuted("~" + target.DisplayTime()),
-		}
-		lines = append(lines, m.titleAndBadges(target.ID, badges, width-4)...)
-		lines = append(lines, theme.Muted(twoLines(target.Description, width-4, g.Ellipsis)))
-		lines = append(lines, theme.Faint("no workspace yet — nothing to open"))
-		lines = append(lines, theme.Action("enter", "start building")+"   "+
-			theme.Action("t", "read the spec")+"   "+theme.Action("s", "switch"))
+		name = target.ID
+		meta = m.metaLine(firstLanguage(target.Languages), target.Difficulty, target.DisplayTime())
+		description = target.Description
+		progress = theme.Faint("not started")
+		actions = m.actionRow(width-4, theme.Action("enter", "start building"),
+			[][2]string{{"t", "spec"}, {"s", "switch"}})
 	}
 
+	if g.Unicode {
+		name = g.Logo + " " + name
+	}
+	lines = append(lines, theme.Lavender(name))
+	lines = append(lines, meta)
+	lines = append(lines, "")
+	lines = append(lines, theme.Muted(twoLines(description, width-4, g.Ellipsis)))
+	lines = append(lines, "")
+	lines = append(lines, ui.Truncate(progress, width-4, g.Ellipsis))
+	lines = append(lines, "")
+	lines = append(lines, actions)
+
 	return theme.Panel(g, title, strings.Join(lines, "\n"), width, ui.PanelFocused)
+}
+
+// actionRow keeps one primary action and puts the secondary keys on their own line
+// when the card is too narrow to hold both without crowding.
+func (m *Model) actionRow(width int, primary string, secondary [][2]string) string {
+	theme := m.theme
+
+	parts := make([]string, 0, len(secondary))
+	for _, pair := range secondary {
+		parts = append(parts, theme.Secondary(pair[0])+" "+theme.Muted(pair[1]))
+	}
+	rest := strings.Join(parts, "   ")
+
+	if width >= 58 {
+		return primary + "      " + rest
+	}
+	return primary + "\n" + rest
+}
+
+// metaLine is one quiet line of classification: language, difficulty, estimate.
+func (m *Model) metaLine(language, difficulty, estimate string) string {
+	theme, g := m.theme, m.glyphs
+	parts := []string{
+		theme.Lavender(strings.ToUpper(language)),
+		theme.Muted(strings.ToUpper(difficulty)),
+		theme.Faint("~" + strings.ToUpper(estimate)),
+	}
+	return strings.Join(parts, theme.Faint("  "+g.Dot+"  "))
 }
 
 // attemptLine is the real progress of the workspace: the bar shows passed against
@@ -355,22 +391,22 @@ func (m *Model) attemptLine(ws WorkspaceSummary) string {
 
 	attempt := ws.Last
 
-	var parts []string
-	if attempt.Passed != nil && attempt.Failed != nil {
-		passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
-		if total > 0 && passed == total {
-			parts = append(parts, theme.Progress(g, passed, total, 14)+" "+
-				theme.Success(fmt.Sprintf("all %d checks green", total)))
-		} else if total > 0 {
-			parts = append(parts, theme.Progress(g, passed, total, 14)+" "+
-				theme.Muted(fmt.Sprintf("%d of %d checks green", passed, total)))
-		}
-	} else {
-		parts = append(parts, theme.Muted("checks ran without detail"))
+	if attempt.Passed == nil || attempt.Failed == nil {
+		return theme.Faint("checks ran without detail")
 	}
-	parts = append(parts, theme.Faint("last run "+humanAgo(attempt.StartedAt)))
 
-	return strings.Join(parts, theme.Faint("  "+g.Dot+"  "))
+	passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
+	if total == 0 {
+		return theme.Faint("no checks recorded")
+	}
+
+	count := theme.Muted(fmt.Sprintf("%d/%d", passed, total))
+	if passed == total {
+		count = theme.Success(fmt.Sprintf("%d/%d", passed, total))
+	}
+
+	return theme.Progress(g, passed, total, 18) + "  " + count +
+		theme.Faint("  "+g.Dot+"  "+humanAgo(attempt.StartedAt))
 }
 
 // titleAndBadges puts the accent title on the left and the badges on the right
@@ -553,9 +589,10 @@ func (m *Model) nextUpContent(width int) string {
 			marker = theme.Secondary(g.Focus) + " "
 		}
 
+		// One datum next to the name: language and estimate. Difficulty belongs on
+		// the challenge screen, where it is the point.
 		right := strings.Join([]string{
 			theme.Muted(strings.ToUpper(firstLanguage(entry.Languages))),
-			theme.Faint(strings.ToUpper(entry.Difficulty)),
 			theme.Faint("~" + strings.ToUpper(entry.DisplayTime())),
 		}, theme.Faint(" "+g.Dot+" "))
 
@@ -577,21 +614,19 @@ func (m *Model) nextUpContent(width int) string {
 		} else {
 			b.WriteString(line)
 		}
-		b.WriteString("\n")
+		b.WriteString("\n\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// sessionContent is the workshop log: when the workspace was opened or created, and
-// what the last runs found. Counts and verdicts only: the store does not keep
-// per-test names, and inventing them would be a lie.
+// sessionContent is the workshop log: short, natural lines with their time on the
+// right edge. Counts and verdicts only: the store does not keep per-test names.
 func (m *Model) sessionContent(width int) string {
 	theme, g := m.theme, m.glyphs
 
 	type entry struct {
 		at   time.Time
 		text string
-		tone int
 	}
 	var entries []entry
 
@@ -599,42 +634,38 @@ func (m *Model) sessionContent(width int) string {
 		switch {
 		case latest.LastOpenedAt != nil:
 			entries = append(entries, entry{*latest.LastOpenedAt,
-				"opened " + latest.ChallengeID, 0})
+				"opened " + latest.ChallengeID})
 		default:
 			entries = append(entries, entry{latest.CreatedAt,
-				"started " + latest.ChallengeID, 0})
+				"started " + latest.ChallengeID})
 		}
 	}
 
 	for _, attempt := range m.attempts {
-		text := "ran the checks"
-		tone := 0
+		text := "tests ran"
 		if attempt.Passed != nil && attempt.Failed != nil {
-			passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
-			text = fmt.Sprintf("ran the checks · %d of %d green", passed, total)
-			if passed == total && total > 0 {
-				tone = 1
-			}
+			text = fmt.Sprintf("tests ran %s%d/%d", g.Dot+" ", *attempt.Passed,
+				*attempt.Passed+*attempt.Failed)
 		}
-		entries = append(entries, entry{attempt.StartedAt, text, tone})
+		entries = append(entries, entry{attempt.StartedAt, text})
 	}
 
 	sort.Slice(entries, func(i, j int) bool { return entries[i].at.After(entries[j].at) })
 	if len(entries) == 0 {
-		return theme.Faint("nothing yet — open a challenge and run its checks")
+		return theme.Faint("nothing yet — open a challenge and run its tests")
 	}
 
 	var b strings.Builder
 	for i, item := range entries {
-		if i >= 6 {
+		if i >= 7 {
 			break
 		}
-		marker := theme.Faint(g.Dot)
-		if item.tone == 1 {
-			marker = theme.Success(g.Check)
-		}
-		b.WriteString(marker + " " + theme.Muted(item.text) + "  " +
-			theme.Faint(humanAgo(item.at)) + "\n")
+		when := humanAgo(item.at)
+		room := ui.Clamp(width-len([]rune(when))-2, 8, width)
+		text := ui.Truncate(item.text, room, g.Ellipsis)
+		gap := ui.Clamp(width-len([]rune(text))-len([]rune(when)), 1, width)
+		b.WriteString(theme.Muted(text) + strings.Repeat(" ", gap) +
+			theme.Faint(when) + "\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

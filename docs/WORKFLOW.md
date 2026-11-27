@@ -112,27 +112,27 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
    ◇  CODE FOR THE LOVE OF IT.
 
    ╭─ ACTIVE CHALLENGE ─────────────────────────────────────────────────────────────────────────────────────────────╮
-   │ ◇ build-your-own-grep                                                                 GO   INTERMEDIATE   ~2H  │
+   │ ◇ build-your-own-grep                                                                                          │
+   │ GO  ·  INTERMEDIATE  ·  ~2H                                                                                    │
+   │                                                                                                                │
    │ Implement the matching core of grep - literal and regular-expression search across lines, with                 │
    │ case-insensitive and inverted matching.                                                                        │
-   │   files     /tmp/walk/data/workspaces/build-your-own-grep                                                      │
-   │ ░░░░░░░░░░░░░░ 0 of 10 checks green  ·  last run 12m ago                                                       │
-   │  enter  open workspace    e  editor    t  run tests    s  switch                                               │
+   │                                                                                                                │
+   │ ░░░░░░░░░░░░░░░░░░  0/10  ·  17m ago                                                                           │
+   │                                                                                                                │
+   │  enter  open workspace      e editor   t tests   s switch                                                      │
    ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
    ╭─ MORE CHALLENGES ────────────────────────────────────╮  ╭─ SESSION LOG ────────────────────────────────────────╮
    │                                                      │  │                                                      │
-   │   build-your-own-shell           GO · ADVANCED · ~3H │  │ · ran the checks · 0 of 10 green  12m ago            │
-   │   implement-a-hashmap     GO · INTERMEDIATE · ~1H30M │  │ · ran the checks · 0 of 10 green  42m ago            │
-   │                                                      │  │ · ran the checks · 0 of 10 green  1h ago             │
-   │                                                      │  │ · ran the checks · 0 of 10 green  2h ago             │
-   │                                                      │  │ · ran the checks · 0 of 10 green  2h ago             │
-   │                                                      │  │ · ran the checks · 0 of 10 green  3h ago             │
+   │   build-your-own-shell                      GO · ~3H │  │ tests ran · 0/10                             17m ago │
+   │                                                      │  │ tests ran · 0/10                             47m ago │
+   │   implement-a-hashmap                    GO · ~1H30M │  │ tests ran · 0/10                              2h ago │
+   │                                                      │  │ tests ran · 0/10                              3h ago │
+   │                                                      │  │ tests ran · 0/10                              3h ago │
+   │                                                      │  │ tests ran · 0/10                              3h ago │
+   │                                                      │  │ tests ran · 0/10                              3h ago │
    ╰──────────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────╯
-
-
-
-
  NORMAL  HOME  3 CHALLENGES                                                       1-5 VIEWS  J/K BROWSE  ? HELP  Q QUIT
 ```
 

@@ -152,3 +152,11 @@ started, checks run). The workspace is a workbench: a normalised statement pane 
 j/k scrolling on the left, environment and last run on the right, with the recorded
 attempt shown when the current session has no result. Copy avoids the exam register
 without hiding failures.
+
+### Revision — air on home
+
+The card keeps only what the session needs: name, one quiet metadata line, a
+two-line description, the checks bar with `0/10` and the last run, and one primary
+action with the secondary keys kept light. The filesystem path left the card (it
+belongs in the workspace), "more challenges" rows carry `GO · ~3H` with a blank line
+between them, and the session log uses short lines with the time on the right edge.
