@@ -104,7 +104,7 @@ func (r *Runner) runCases(ctx context.Context, ex *exec.Executor, in runner.Inpu
 		return runner.Result{}, fmt.Errorf("no .c files found in %s", in.WorkspaceDir)
 	}
 
-	program := filepath.Join(work, "prog")
+	program := runner.BinaryPath(work, "prog")
 	build, err := r.compile(ctx, ex, in, compiler, sources, program)
 	if err != nil {
 		if errors.Is(err, exec.ErrToolchainMissing) {
@@ -203,7 +203,7 @@ func (r *Runner) runSuite(ctx context.Context, ex *exec.Executor, in runner.Inpu
 		return runner.Result{}, err
 	}
 
-	suiteBinary := filepath.Join(work, "suite")
+	suiteBinary := runner.BinaryPath(work, "suite")
 	build, err := r.compile(ctx, ex, in, compiler, sources, suiteBinary)
 	if err != nil {
 		if errors.Is(err, exec.ErrToolchainMissing) {

@@ -165,7 +165,7 @@ func (r *Runner) runCases(ctx context.Context, ex *exec.Executor, in runner.Inpu
 		return runner.Result{}, err
 	}
 
-	program := filepath.Join(work, "prog")
+	program := runner.BinaryPath(work, "prog")
 	build, err := ex.Run(ctx, exec.Spec{
 		Argv:     []string{"go", "build", "-o", program, "."},
 		Dir:      module,
