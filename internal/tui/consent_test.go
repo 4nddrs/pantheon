@@ -47,7 +47,7 @@ func TestConsentOverlayNamesTheCodeAndTheRisk(t *testing.T) {
 
 	view := model.View()
 	for _, want := range []string{
-		"Before this runs",
+		"BEFORE THIS RUNS",
 		"build-your-own-grep",
 		"1.0.0",
 		"Pantheon",

@@ -154,13 +154,15 @@ func (m *Model) viewExplore() string {
 	blocks = append(blocks, m.filterLine(width))
 
 	if len(m.filtered) == 0 {
-		blocks = append(blocks, theme.Empty(g,
-			"Nothing matches those filters.",
-			ui.Wrap("Press tab to widen the filter, or / to clear the search.", width)))
+		blocks = append(blocks, theme.Panel(g, "challenges",
+			theme.Empty(g, "Nothing matches those filters.",
+				ui.Wrap("Press tab to widen the filter, or / to clear the search.", width-4)),
+			width, ui.PanelFocused))
 		return ui.JoinVertical(blocks...)
 	}
 
-	visible := m.bodyHeight() - 4
+	// Two rows of border and one row of title come out of the body budget.
+	visible := m.bodyHeight() - 7
 	if visible < 3 {
 		visible = 3
 	}
@@ -173,7 +175,8 @@ func (m *Model) viewExplore() string {
 		focused := i == m.cursor
 
 		id := ui.PadRight(ui.Truncate(entry.ID, idWidth, g.Ellipsis), idWidth)
-		tail := entry.Difficulty + "  " + entry.DisplayTime() + "  " + strings.Join(entry.Languages, ",")
+		tail := strings.ToUpper(entry.Difficulty) + "  " + strings.ToUpper(entry.DisplayTime()) +
+			"  " + strings.ToUpper(strings.Join(entry.Languages, ","))
 
 		if focused {
 			list.WriteString(theme.Cursor(true, g, theme.Accent(id)+"  "+theme.Muted(tail)))
@@ -182,7 +185,8 @@ func (m *Model) viewExplore() string {
 		}
 		list.WriteString("\n")
 	}
-	blocks = append(blocks, strings.TrimRight(list.String(), "\n"))
+	blocks = append(blocks, theme.Panel(g, "challenges",
+		strings.TrimRight(list.String(), "\n"), width, ui.PanelFocused))
 
 	if hidden := len(m.catalog.UnsupportedEntries()); hidden > 0 {
 		blocks = append(blocks, theme.Warning(fmt.Sprintf(

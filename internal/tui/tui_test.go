@@ -218,7 +218,7 @@ func TestDetailScreenRenders(t *testing.T) {
 	model = send(model, detailLoadedMsg{detail: &svc.detail})
 
 	view := model.View()
-	for _, want := range []string{"Build your own grep", "low-level", "intermediate", "[go]", "instructions"} {
+	for _, want := range []string{"Build your own grep", "LOW-LEVEL", "INTERMEDIATE", "[go]", "INSTRUCTIONS"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("detail view missing %q:\n%s", want, view)
 		}

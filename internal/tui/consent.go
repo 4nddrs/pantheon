@@ -41,7 +41,8 @@ func (m *Model) viewConsent() string {
 	required := m.consent
 
 	const labelWidth = 11
-	valueWidth := ui.Clamp(width-labelWidth-4, 12, width)
+	// The panel spends four columns on borders and padding.
+	valueWidth := ui.Clamp(width-labelWidth-8, 12, width)
 
 	authors := strings.Join(required.Authors, ", ")
 	if authors == "" {
@@ -49,7 +50,6 @@ func (m *Model) viewConsent() string {
 	}
 
 	var b strings.Builder
-	b.WriteString(theme.Title("Before this runs") + "\n\n")
 
 	row := func(label, value string) {
 		b.WriteString(theme.Field(g, label, ui.Truncate(value, valueWidth, g.Ellipsis), labelWidth) + "\n")
@@ -76,8 +76,9 @@ func (m *Model) viewConsent() string {
 	row("docs", "docs/SECURITY.md")
 
 	b.WriteString("\n")
-	b.WriteString(theme.Accent("y") + " " + theme.Muted("run it") +
-		theme.Faint("  "+g.Dot+"  ") + theme.Accent("n") + " " + theme.Muted("cancel"))
+	b.WriteString(theme.Secondary("y") + " " + theme.Muted("run it") +
+		theme.Faint("  "+g.Dot+"  ") + theme.Secondary("n") + " " + theme.Muted("cancel"))
 
-	return b.String()
+	return theme.Panel(g, "before this runs", strings.TrimRight(b.String(), "\n"),
+		width, ui.PanelFocused)
 }

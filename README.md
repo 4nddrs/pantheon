@@ -49,7 +49,7 @@ Six screens, one frame, keyboard only.
 
 | | |
 | --- | --- |
-| **home** | a masthead, one line of orientation, today's challenge, the workspace to resume |
+| **home** | the mark, today's challenge, the workspace to resume |
 | **explore** | categories, difficulty, languages, search |
 | **challenge** | metadata, language selection, instructions, actions |
 | **workspace** | challenge, language, location, last result |
@@ -59,13 +59,16 @@ Six screens, one frame, keyboard only.
 `e` explore · `t` today · `w` continue · `H` history · `j/k` move · `enter` open ·
 `?` all shortcuts · `q` back · `ctrl+c` quit.
 
-The home screen opens with a block-letter masthead that draws itself once, in
-about 160ms. Sections are labels that run into a hairline, and the only container is
-a one-column gutter; nothing is boxed. The footer wraps to two lines on a narrow
-terminal instead of clipping the way out.
+The interface is **Pantheon Nocturne**: violet structure, pink interaction, a
+persistent navigation, bordered panels, and a status bar that names the mode, the
+section and the shortcuts that fit. The wordmark draws itself once, in about 270ms,
+unless `PANTHEON_NO_ANIMATION` is set. Colour degrades from true colour to 256, to 16,
+to none, and Unicode to plain ASCII — the layout is the same at every step. See
+[ADR-016](docs/adr/ADR-016-pantheon-nocturne.md).
 
-Themes: `default`, `nord`, `catppuccin`, `gruvbox`, `mono`, and `terminal` — which
-uses your terminal's own sixteen colours. Set `theme` in the configuration file.
+Themes: **nocturne** (default), **frost**, **earth**, **mono**, and **terminal** —
+which uses your terminal's own sixteen colours. Earlier names (`default`, `nord`,
+`catppuccin`, `gruvbox`) still load as aliases. Set `theme` in the configuration file.
 
 Three capabilities degrade explicitly rather than silently:
 `NO_COLOR` or a pipe removes colour, `PANTHEON_ASCII=1` (or a non-UTF-8 locale)

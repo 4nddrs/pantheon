@@ -293,7 +293,7 @@ func (m *Model) viewHistory() string {
 	blocks = append(blocks, theme.Muted(
 		fmt.Sprintf("%d completed  %s  %d in progress", completed, g.Dot, active)))
 
-	visible := ui.Clamp(m.bodyHeight()-5, 3, len(m.workspaces))
+	visible := ui.Clamp(m.bodyHeight()-8, 3, len(m.workspaces))
 	offset := m.scroll(m.cursor, len(m.workspaces), visible)
 
 	var list strings.Builder
@@ -312,6 +312,7 @@ func (m *Model) viewHistory() string {
 			list.WriteString(theme.Cursor(false, g, line) + "\n")
 		}
 	}
-	blocks = append(blocks, strings.TrimRight(list.String(), "\n"))
+	blocks = append(blocks, theme.Panel(g, "workspaces",
+		strings.TrimRight(list.String(), "\n"), width, ui.PanelFocused))
 	return ui.JoinVertical(blocks...)
 }

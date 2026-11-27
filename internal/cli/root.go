@@ -133,7 +133,7 @@ func (c *Context) errorLine(err error) string {
 
 // NewRoot builds the command tree.
 func NewRoot(ctx *Context) *cobra.Command {
-	theme := ui.NewTheme(themeName(ctx), ui.ColorEnabled(ctx.Getenv, ctx.IsTerminal))
+	theme := ui.NewThemeProfile(themeName(ctx), ui.DetectProfile(ctx.Getenv, ctx.IsTerminal))
 
 	root := &cobra.Command{
 		Use:   "pantheon",

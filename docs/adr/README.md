@@ -23,6 +23,7 @@ An ADR is never edited to change its decision. A changed mind gets a new ADR tha
 | [013](ADR-013-daily-challenge-selection.md) | Daily challenge selection | Accepted — supersedes the `today` sketch in ROADMAP |
 | [014](ADR-014-consent-before-execution.md) | Consent before executing challenge code | Accepted |
 | [015](ADR-015-repository-identity.md) | Repository identity: module path and license | Accepted — resolves UD-01 and UD-07 |
+| [016](ADR-016-pantheon-nocturne.md) | Pantheon Nocturne: visual identity and application shell | Accepted — supersedes ADR-012 §"no boxes" |
 
 ADR-009 is an addition to the requested set: it resolves an ambiguity in the Master Brief, which requires runners to "collect output and report results" without defining what a result *is*. Without it, each runner invents its own shape and `pantheon test` output becomes inconsistent across languages.
 

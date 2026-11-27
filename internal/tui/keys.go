@@ -162,6 +162,7 @@ func (m *Model) helpView() string {
 		}
 	}
 
+	b.WriteString("\n" + theme.Muted("Pantheon never needs a mouse."))
 	return b.String()
 }
 

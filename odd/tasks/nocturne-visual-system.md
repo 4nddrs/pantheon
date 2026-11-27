@@ -1,0 +1,76 @@
+# Pantheon Nocturne — visual foundation and home
+
+**Objective.** Replace the ad-hoc visual layer with a design system: centralized
+colour tokens, a default identity (Nocturne), an application shell, reusable
+components, and a home screen that feels like a workshop door. Phases A and B of the
+design brief; the remaining screens are Phase C.
+
+**Repository.** `pantheon` (Core). **Runner.** `go test ./...`; gate is `make check`.
+
+## Specs
+
+- **S1** — Nocturne is the default theme, with the brief's tokens: violet structure,
+  pink interaction, lavender emphasis, semantic state colours, hex values centralized
+  in `internal/ui`. Five themes ship (nocturne, frost, earth, mono, terminal); earlier
+  names resolve as aliases so a configuration keeps loading.
+- **S2** — The rendering profile is detected once from the output stream (true colour,
+  256, 16, none) and carried by the theme; components degrade without a second
+  rendering path.
+- **S3** — The shell: header (mark, wordmark, version, context), primary navigation,
+  hairline, content, status bar (mode, section, context, shortcuts that fit).
+- **S4** — Panels are the only container: a border with the title set into it. ASCII
+  uses `+ - |`; no screen draws its own border.
+- **S5** — Responsive by subtraction: navigation below 72 columns, context below 96,
+  the quit hint below 110. Nothing is clipped mid-word; the layout test covers 56,
+  80, 120 and 200.
+- **S6** — Home: mark, tagline, clock-based greeting, one question, at most two panels,
+  and today/continue sharing a panel when they are the same challenge.
+- **S7** — Typography: monospace only, uppercase for labels and metadata, bold used
+  sparingly, hierarchy from weight, case, colour and space.
+- **S8** — The page background stays the terminal's; surfaces are carried by borders
+  and filled chrome. Recorded as a decision, not an omission (ADR-016).
+- **S9** — One animation: the wordmark reveal, ~270ms, suppressed by
+  `PANTHEON_NO_ANIMATION`, and nothing waits on it.
+- **S10** — Explore and history lists are panels; the consent prompt is a panel.
+
+## Tasks
+
+| ID | Specs | Route | Status |
+| --- | --- | --- | --- |
+| T1 | S1, S2 | inline | done — tokens, five themes, aliases, `DetectProfile` |
+| T2 | S3, S4 | inline | done — `Panel`, `TabBar`, `StatusBar` |
+| T3 | S6, S7, S9 | inline | done — home rebuilt |
+| T4 | S5 | inline | done — hidden navigation, status-bar subtraction |
+| T5 | S10 | inline | done — explore, history, consent |
+| T6 | S8 | inline | done — ADR-016 records the background decision |
+
+## Evidence
+
+| Check | Result |
+| --- | --- |
+| home at 100×32 in tmux | header, tabs, welcome, today panel, status bar |
+| home at 56×26 in tmux | navigation hidden, panel and status bar fit |
+| true colour capture | `38;2;…` / `48;2;…` sequences; pink active tab, violet panel border |
+| ASCII + `NO_COLOR` at 80 | `* PANTHEON`, `+ - |` panels, no escapes |
+| capture at ~150ms | wordmark partially drawn (`P A N T`), complete after |
+| `make check` | fmt-check, vet, all tests pass |
+| `docs/WORKFLOW.md` | every frame regenerated from the current interface |
+
+### Risk
+
+Risk: none. Presentation only: no stored format, no CLI contract, no network.
+
+## Log
+
+**L1.** The design brief (Pantheon Nocturne) supersedes the earlier "do not touch the
+theme system" instruction; the theme system is what this work is about.
+
+**Scope decision.** Phases A and B land here. Phase C (explore list density, challenge
+detail panels, workspace, results, history detail, settings) and the command palette
+remain open; claiming them without the same verification would be the fake work the
+project exists to avoid.
+
+**Trade-off.** The page background is not painted. The reference look is a dark
+surface everywhere; forcing it would override the user's terminal, break under
+`NO_COLOR`, and leave seams wherever a nested style resets. Borders and filled chrome
+carry the identity instead; ADR-016 records the reasoning and the alternative.

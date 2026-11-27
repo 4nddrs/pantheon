@@ -48,12 +48,13 @@ type (
 // on it: if the tick never arrives, the mark is simply drawn by the -1 state.
 type introTickMsg struct{}
 
-// introStep is how many columns appear per frame. Six columns at 24ms gives a
-// ~160ms wipe for a 39-column mark: visible, over before it becomes a wait.
-const introStep = 6
+// introStep is how many letters appear per frame. One letter every 18ms gives a
+// ~270ms wipe for the 15-column wordmark: visible, and over before it becomes a
+// wait. Nothing waits on it.
+const introStep = 1
 
 func introTick() tea.Cmd {
-	return tea.Tick(24*time.Millisecond, func(time.Time) tea.Msg { return introTickMsg{} })
+	return tea.Tick(18*time.Millisecond, func(time.Time) tea.Msg { return introTickMsg{} })
 }
 
 // Every command runs in its own goroutine, managed by Bubble Tea. No handler

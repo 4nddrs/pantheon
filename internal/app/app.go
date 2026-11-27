@@ -61,7 +61,8 @@ func New() (*App, error) {
 		return nil, err
 	}
 
-	theme := ui.NewTheme(loaded.Config.Theme, ui.ColorEnabled(os.Getenv, ui.IsTerminal(os.Stdout)))
+	theme := ui.NewThemeProfile(loaded.Config.Theme,
+		ui.DetectProfile(os.Getenv, ui.IsTerminal(os.Stdout)))
 
 	db, err := store.Open(resolved.DatabaseFile())
 	if err != nil {

@@ -136,7 +136,7 @@ func New(opts Options) *Model {
 // unless motion was suppressed.
 func (m *Model) Init() tea.Cmd {
 	loads := []tea.Cmd{loadCatalog(m.svc), loadWorkspaces(m.svc)}
-	if m.reveal >= 0 && m.glyphs.BannerWidth() > 0 {
+	if m.reveal >= 0 {
 		loads = append(loads, introTick())
 	}
 	return tea.Batch(loads...)
@@ -161,7 +161,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.reveal < 0 {
 			return m, nil
 		}
-		width := m.glyphs.BannerWidth()
+		width := ui.WordmarkWidth("pantheon")
 		m.reveal += introStep
 		if m.reveal >= width {
 			m.reveal = -1
@@ -365,8 +365,8 @@ func (m *Model) goBack() tea.Cmd {
 	return nil
 }
 
-// View composes the frame: header, content, footer. Every screen returns content
-// only, which is what keeps the visual rhythm identical across six views.
+// View composes the shell: header, navigation, content, status bar. Every screen
+// returns content only, which is what keeps the rhythm identical across views.
 func (m *Model) View() string {
 	if m.width < 24 || m.height < 8 {
 		return m.theme.Warning("terminal too small") + "\n" +
@@ -396,35 +396,82 @@ func (m *Model) View() string {
 	}
 
 	header := m.viewHeader()
-	footer := m.viewFooter()
+	tabs := m.viewTabs()
+	status := m.viewStatus()
 
-	// Header, two rules, and however many lines the footer needed at this width.
-	available := m.height - 3 - (strings.Count(footer, "\n") + 1)
+	// Header and status always take a line; the navigation and its rule appear
+	// only when the terminal can hold them.
+	available := m.height - 3
+	if tabs != "" {
+		available--
+	}
 	if available < 1 {
 		available = 1
 	}
-	body = indentBlock(body, 3)
-	return header + "\n" +
-		m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n" +
-		fitLines(body, available) + "\n" +
-		m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n" +
-		footer
+
+	chrome := header + "\n"
+	if tabs != "" {
+		chrome += tabs + "\n"
+	}
+	chrome += m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n"
+
+	body = indentBlock(fitLines(body, available), 3)
+	return chrome + body + "\n" + status
+}
+
+// navTabs is the primary navigation. Settings is present but disabled until the
+// screen exists: a tab that lies is worse than a tab that says "not yet".
+func navTabs() []ui.Tab {
+	return []ui.Tab{
+		{Label: "home", Enabled: true},
+		{Label: "explore", Enabled: true},
+		{Label: "workspace", Enabled: true},
+		{Label: "history", Enabled: true},
+		{Label: "settings", Enabled: false},
+	}
+}
+
+func (m *Model) activeTab() int {
+	switch m.screen {
+	case screenExplore, screenDetail:
+		return 1
+	case screenWorkspace, screenResults:
+		return 2
+	case screenHistory:
+		return 3
+	}
+	return 0
+}
+
+// viewTabs hides the bar below 72 columns: at that width the section name in the
+// status bar is the navigation, and five labels would crowd the frame.
+func (m *Model) viewTabs() string {
+	if m.width < 72 {
+		return ""
+	}
+	return indentBlock(m.theme.TabBar(navTabs(), m.activeTab()), 3)
 }
 
 func (m *Model) viewHeader() string {
-	left := m.theme.Accent(m.glyphs.Bar) + " " +
-		m.theme.Title("pantheon") + "  " + m.theme.Faint(m.svc.BuildInfo())
+	brand := m.glyphs.Logo + " PANTHEON"
+	version := m.svc.BuildInfo()
 
-	if m.screen == screenHome {
-		return left
+	leftPlain := brand + "  " + version
+	right := m.crumb()
+	if right == "" {
+		return m.theme.Secondary(m.glyphs.Logo) + " " +
+			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
 	}
-	crumb := m.crumb()
-	right := m.theme.Muted(crumb)
-	if m.width > len([]rune(left))+len([]rune(crumb))+8 {
-		gap := m.width - len([]rune(left)) - len([]rune(crumb)) - 2
-		return left + strings.Repeat(" ", gap) + right
+
+	gap := m.width - len([]rune(leftPlain)) - len([]rune(right)) - 1
+	if gap < 1 {
+		return m.theme.Secondary(m.glyphs.Logo) + " " +
+			m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version)
 	}
-	return left + "  " + right
+
+	return m.theme.Secondary(m.glyphs.Logo) + " " +
+		m.theme.Strong("PANTHEON") + "  " + m.theme.Faint(version) +
+		strings.Repeat(" ", gap) + m.theme.Muted(right)
 }
 
 func (m *Model) crumb() string {
@@ -432,109 +479,145 @@ func (m *Model) crumb() string {
 		return "consent"
 	}
 	switch m.screen {
-	case screenExplore:
-		return "explore"
 	case screenDetail:
 		if m.detail != nil {
 			return m.detail.Entry.ID
 		}
-		return "challenge"
 	case screenWorkspace:
 		if m.workspace != nil {
 			return m.workspace.ChallengeID
 		}
-		return "workspace"
 	case screenResults:
 		if m.results != nil {
-			return m.results.Challenge + " · results"
+			return m.results.Challenge
 		}
+	case screenHelp:
+		return "all shortcuts"
+	}
+	return ""
+}
+
+// mode is the vocabulary a keyboard-first interface uses: you are always in one.
+func (m *Model) mode() string {
+	if m.searching {
+		return "insert"
+	}
+	return "normal"
+}
+
+func (m *Model) sectionLabel() string {
+	if m.consent != nil {
+		return "consent"
+	}
+	switch m.screen {
+	case screenExplore:
+		return "explore"
+	case screenDetail:
+		return "challenge"
+	case screenWorkspace:
+		return "workspace"
+	case screenResults:
 		return "results"
 	case screenHistory:
 		return "history"
 	case screenHelp:
 		return "help"
 	}
-	return ""
+	return "home"
 }
 
-func (m *Model) viewFooter() string {
-	if m.err != nil {
-		return m.theme.Failure("pantheon: " + firstLine(m.err.Error()))
-	}
-	if m.loading {
-		return m.theme.Loading(m.spinner.View(), "working", m.reducedMotion)
-	}
-	if m.status != "" && time.Since(m.statusAt) < 8*time.Second {
-		return m.theme.Muted(m.status)
-	}
-
-	if m.consent != nil {
-		return m.packHints([][2]string{{"y", "run it"}, {"n", "cancel"}})
-	}
-
+// context is the one fact worth carrying in the bar beyond the section name.
+func (m *Model) context() string {
 	switch m.screen {
 	case screenHome:
-		return m.packHints([][2]string{{"t", "today"}, {"e", "explore"},
-			{"w", "continue"}, {"H", "history"}, {"?", "help"}, {"q", "quit"}})
+		if m.catalog == nil {
+			return ""
+		}
+		return fmt.Sprintf("%d challenges", len(m.catalog.SupportedEntries()))
 	case screenExplore:
-		return m.packHints([][2]string{{"/", "search"}, {"f", "filter"},
-			{"enter", "details"}, {"q", "back"}})
+		if len(m.filtered) == 1 {
+			return "1 result"
+		}
+		return fmt.Sprintf("%d results", len(m.filtered))
 	case screenDetail:
-		return m.packHints([][2]string{{"l", "language"}, {"s", "start"},
-			{"e", "editor"}, {"t", "test"}, {"q", "back"}})
+		if m.detail != nil {
+			return m.detail.Entry.Version
+		}
 	case screenWorkspace:
-		return m.packHints([][2]string{{"t", "test"}, {"e", "editor"}, {"q", "home"}})
+		if m.workspace != nil {
+			return m.workspace.Language + "  " + m.workspace.State
+		}
 	case screenResults:
-		return m.packHints([][2]string{{"j/k", "move"}, {"d", "detail"},
-			{"t", "run again"}, {"q", "back"}})
+		if m.results != nil {
+			return m.results.Version
+		}
 	case screenHistory:
-		return m.packHints([][2]string{{"j/k", "move"}, {"enter", "open"}, {"q", "back"}})
-	case screenHelp:
-		return m.theme.Muted("Pantheon never needs a mouse.") +
-			m.theme.Faint("   "+m.glyphs.Dot+"   ") +
-			m.theme.Hints(m.glyphs, [2]string{"q", "close"})
+		if len(m.workspaces) == 1 {
+			return "1 workspace"
+		}
+		return fmt.Sprintf("%d workspaces", len(m.workspaces))
 	}
 	return ""
 }
 
-// packHints lays the footer out in at most two lines. A footer that clips "quit"
-// off the screen at 56 columns is a footer that hides the way out.
-func (m *Model) packHints(pairs [][2]string) string {
-	const maxLines = 2
-
-	theme, g := m.theme, m.glyphs
-	separator := "  " + g.Dot + "  "
-	separatorPlain := len([]rune(separator))
-
-	var lines []string
-	line, widthUsed := "", 0
-
-	for _, pair := range pairs {
-		plain := len([]rune(pair[0] + " " + pair[1]))
-		if widthUsed > 0 && widthUsed+separatorPlain+plain > m.width {
-			lines = append(lines, line)
-			line, widthUsed = "", 0
-			if len(lines) == maxLines {
-				break
-			}
-		}
-		if widthUsed > 0 {
-			line += theme.Faint(separator)
-			widthUsed += separatorPlain
-		}
-		line += theme.Hint(pair[0], pair[1])
-		widthUsed += plain
+// hintPairs is what the bar offers on the right. Two hints plus help fit 56
+// columns; the rest live behind ?.
+func (m *Model) hintPairs() [][2]string {
+	if m.consent != nil {
+		return [][2]string{{"y", "run"}, {"n", "cancel"}}
 	}
-	if line != "" && len(lines) < maxLines {
-		lines = append(lines, line)
+	switch m.screen {
+	case screenHome:
+		return [][2]string{{"t", "today"}, {"e", "explore"}, {"?", "help"}}
+	case screenExplore:
+		return [][2]string{{"/", "search"}, {"f", "filter"}, {"?", "help"}}
+	case screenDetail:
+		return [][2]string{{"s", "start"}, {"t", "test"}, {"?", "help"}}
+	case screenWorkspace:
+		return [][2]string{{"t", "test"}, {"e", "editor"}, {"?", "help"}}
+	case screenResults:
+		return [][2]string{{"d", "detail"}, {"t", "rerun"}, {"?", "help"}}
+	case screenHistory:
+		return [][2]string{{"enter", "open"}, {"?", "help"}}
+	case screenHelp:
+		return [][2]string{{"q", "close"}}
+	}
+	return nil
+}
+
+// viewStatus is the bottom bar: mode and section always, the transient message or
+// the contextual fact when there is one, and the shortcuts that fit.
+func (m *Model) viewStatus() string {
+	left := []ui.StatusSegment{
+		{Text: m.mode(), Tone: ui.StatusMode},
+		{Text: m.sectionLabel(), Tone: ui.StatusSection},
+	}
+	if context := m.context(); context != "" && m.width >= 96 {
+		left = append(left, ui.StatusSegment{Text: context, Tone: ui.StatusInfo})
 	}
 
-	// Whatever did not fit is still reachable through ?; say so rather than
-	// silently dropping it.
-	if len(lines) == maxLines && strings.Count(strings.Join(lines, "\n"), g.Dot) < len(pairs)-1 {
-		lines[maxLines-1] = ui.Truncate(lines[maxLines-1], m.width, g.Ellipsis)
+	switch {
+	case m.err != nil:
+		return m.theme.StatusBar(m.width, left,
+			[]ui.StatusSegment{{Text: firstLine(m.err.Error()), Tone: ui.StatusError}})
+	case m.loading:
+		return m.theme.StatusBar(m.width, left,
+			[]ui.StatusSegment{{Text: m.spinner.View() + " working", Tone: ui.StatusInfo}})
+	case m.status != "" && time.Since(m.statusAt) < 8*time.Second:
+		return m.theme.StatusBar(m.width, left,
+			[]ui.StatusSegment{{Text: m.status, Tone: ui.StatusInfo}})
 	}
-	return strings.Join(lines, "\n")
+
+	right := make([]ui.StatusSegment, 0, 5)
+	for _, hint := range m.hintPairs() {
+		right = append(right, ui.StatusSegment{Text: hint[0] + " " + hint[1], Tone: ui.StatusInfo})
+	}
+	// On a wide terminal the way out is worth a slot of its own; below that, ? is
+	// one keystroke away and the bar is better spent on the current screen.
+	if m.width >= 110 {
+		right = append(right, ui.StatusSegment{Text: "q quit", Tone: ui.StatusInfo})
+	}
+	return m.theme.StatusBar(m.width, left, right)
 }
 
 // contentWidth is the column budget: capped at 92 so a wide terminal does not

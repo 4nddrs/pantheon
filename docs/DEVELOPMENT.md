@@ -211,9 +211,11 @@ NO_COLOR=1            go run ./cmd/pantheon   # no colour
 ```
 
 Screens live in `internal/tui` as `func (m *Model) viewX() string` returning a body;
-`model.go` owns the frame, the keys, and the routing. Shared visual components —
-`Section`, `Card`, `Banner`, `TwoColumn` — live in `internal/ui`: a screen composes
-them instead of drawing rules and gutters by hand. To add a screen:
+`model.go` owns the shell (header, navigation, status bar), the keys, and the routing.
+Shared visual components — `Panel`, `TabBar`, `StatusBar`, `Welcome`, `Progress`,
+`Section`, `Badge` — live in `internal/ui`: a screen composes them instead of drawing
+borders, rules or fills by hand. Theme tokens are hex values in
+`internal/ui/theme.go`; adding a theme is one palette entry. To add a screen:
 
 1. Add a `screen` constant and a `viewX` body.
 2. Add its shortcuts to `helpSections()` in `keys.go` — the help overlay is

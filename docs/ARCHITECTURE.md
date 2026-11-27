@@ -335,37 +335,41 @@ schema_migrations(version, applied_at)
 
 ## 8. Terminal UI layer
 
-The interface is the product (ADR-012). Six screens share one frame:
+The interface is the product (ADR-012, ADR-016). Six screens share one shell:
 
 ```
-header (title + breadcrumb)
+header    ◇ PANTHEON  version            context
+nav       HOME  EXPLORE  WORKSPACE  HISTORY  SETTINGS
 rule
 body      ← the only part a screen returns
-rule
-footer (contextual shortcuts, transient status, errors)
+status    NORMAL  SECTION  context       shortcuts
 ```
+
+The identity is **Pantheon Nocturne**: violet structure, pink interaction, lavender
+emphasis, and semantic state colours, all defined once as hex tokens in
+`internal/ui`. Panels — a border with the title set into it — are the only box, and a
+screen composes them instead of drawing rules; the page background is deliberately
+left to the terminal.
 
 - **`cli` is the only importer of `tui`.** Screens never see a database, a network
   client, or `os/exec`; they see the `Service` interface, implemented in
   `internal/cli/tuiadapter.go` over `app.App`.
 - **No colour, glyph, or escape sequence outside `internal/ui`.** Screens ask for
   meaning.
-- **Every capability has a tested fallback:** colour (`NO_COLOR`, `TERM=dumb`,
-  non-TTY), Unicode (`PANTHEON_ASCII`, non-UTF-8 locale), and motion
-  (`PANTHEON_NO_ANIMATION`).
+- **Every capability has a tested fallback:** colour degrades true colour → 256 → 16 →
+  none (`NO_COLOR`, `TERM=dumb`, non-TTY), Unicode falls back to ASCII
+  (`PANTHEON_ASCII`, non-UTF-8 locale), and motion to a still frame
+  (`PANTHEON_NO_ANIMATION`). The profile is detected once and carried by the theme.
+- **Structure survives without colour.** Case, weight, borders and spacing carry the
+  hierarchy; no state is communicated by hue alone.
 - **The editor is launched with `tea.ExecProcess`**, which suspends the program and
   returns the terminal to the editor. Pantheon never embeds one.
 - **Layout arithmetic is the specification.** A test renders every screen at 56, 80,
   120 and 200 columns and asserts no line exceeds the width.
-- **Identity is drawn, not decorated.** A block-letter masthead, section labels that
-  run into a hairline, and cards whose only container is a one-column gutter give the
-  screens one shape without a single border. Each of them degrades: the masthead
-  disappears on a narrow terminal and in ASCII mode, the gutter becomes `|`, the
-  hairline becomes `-`.
-- **The footer packs.** At 56 columns the shortcut line wraps to at most two lines, so
-  "quit" is never the hint that falls off the edge. The frame reserves the lines the
-  footer actually used.
-- **Motion is decoration and nothing waits on it.** The masthead entrance is a tick
+- **Responsive by subtraction.** Below 72 columns the navigation bar is hidden and the
+  status bar carries the section; below 96 the context count goes; below 110 the quit
+  hint goes. Nothing is clipped mid-word.
+- **Motion is decoration and nothing waits on it.** The wordmark entrance is a tick
   sequence that simply stops; `PANTHEON_NO_ANIMATION` renders the final frame, and a
   missed tick costs nothing.
 

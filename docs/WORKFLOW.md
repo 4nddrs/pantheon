@@ -81,58 +81,66 @@ it again.
 terminal; a pipe gets a plain summary instead, so scripts never see an alternate
 screen. The frames below are captured at 100×32.
 
-The masthead draws itself once, in about 160ms, unless `PANTHEON_NO_ANIMATION` is
-set; every other capability has a fallback too: no colour (`NO_COLOR`), ASCII
-glyphs (`PANTHEON_ASCII`, which drops the block masthead rather than rendering it
-broken), and a footer that packs into two lines instead of clipping the way out on
-a narrow terminal.
+Every screen lives in the same shell: the mark and version at the top, the five
+primary sections, one hairline, the content, and a status bar that names the mode,
+the section and the shortcuts that fit. Panels are the only box; the page background
+belongs to your terminal.
+
+The wordmark draws itself once, in about 270ms, unless `PANTHEON_NO_ANIMATION` is
+set. Colour degrades from true colour to 256, to 16, to none; Unicode degrades to
+ASCII (`+ - |`, `*`). Neither changes the layout.
 
 ### Home
 
 ```
-▎ pantheon  dev
+◇ PANTHEON  0.1.0
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-   █▀▀▄ ▄▀▀▄ █▄ █ ▀█▀  █ █  █▀▀  ▄▀▄  █▄ █
-   █▀▀  █▀▀█ █ ▀█  █   █▀█  █▀▀  █ █  █ ▀█
-   ▀    ▀  ▀ ▀  ▀  ▀   ▀ ▀  ▀▀▀   ▀   ▀  ▀
+   ◇  P A N T H E O N
+   CODE FOR THE LOVE OF IT.
+   Good evening.
 
-   Welcome back.
+   What are we building today?
 
    3 challenges  ·  1 in progress
 
-   today  2026-11-27  ─────────────────────────────────────────────────────────────────────────
-   ▎ build-your-own-grep                                                   intermediate · 2h · go
-   ▎ Implement the matching core of grep - literal and regular-expression search across lines, w…
-   ▎ t open it   ·   w resume
-────────────────────────────────────────────────────────────────────────────────────────────────────
-t today  ·  e explore  ·  w continue  ·  H history  ·  ? help  ·  q quit
+   ╭─ TODAY  2026-11-27 ──────────────────────────────────────────────────────────────────────╮
+   │ build-your-own-grep                                               INTERMEDIATE · 2H · GO │
+   │ Implement the matching core of grep - literal and regular-expression search across line… │
+   │ t open   ·   w resume                                                                    │
+   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+ NORMAL  HOME  3 CHALLENGES                                              T TODAY  E EXPLORE  ? HELP
 ```
 
-The daily suggestion leads; resuming is the same card when the workspace is today's
-challenge, so the same thing is never shown twice.
+The greeting comes from the clock, the daily suggestion leads, and resuming shares
+the same panel when the workspace is today's challenge — the same thing is never
+shown twice.
 
 ### Explore
 
 ```
-▎ pantheon  dev                             explore
+◇ PANTHEON  0.1.0
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    category: any   difficulty: any   language: any   3 shown
 
-     › build-your-own-grep                 intermediate  2h  go
-       build-your-own-shell                advanced  3h  go
-       implement-a-hashmap                 intermediate  1h30m  go
-────────────────────────────────────────────────────────────────────────────────────────────────────
-/ search  ·  f filter  ·  enter details  ·  q back
+   ╭─ CHALLENGES ─────────────────────────────────────────────────────────────────────────────╮
+   │   › build-your-own-grep                 INTERMEDIATE  2H  GO                             │
+   │     build-your-own-shell                ADVANCED  3H  GO                                 │
+   │     implement-a-hashmap                 INTERMEDIATE  1H30M  GO                          │
+   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+ NORMAL  EXPLORE  3 RESULTS                                              / SEARCH  F FILTER  ? HELP
 ```
 
 ### Challenge
 
 ```
-▎ pantheon  dev                 build-your-own-grep
+◇ PANTHEON  0.1.0                                                               build-your-own-grep
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    Build your own grep  A pattern-matching engine, from the inside out
 
-   low-level  ·  intermediate  ·  2h  ·  installed
+   LOW-LEVEL  ·  INTERMEDIATE  ·  2h  ·  installed
 
      author      Pantheon
 
@@ -141,7 +149,7 @@ challenge, so the same thing is never shown twice.
    Implement the matching core of grep - literal and regular-expression search across lines,
    with case-insensitive and inverted matching.
 
-   instructions  ──────────────────────────────────────────────────────────────────────────────
+   INSTRUCTIONS  ──────────────────────────────────────────────────────────────────────────────
    `grep` is one of the oldest tools you use every day, and one of the most under-appreciated.
    Strip away the flags and it does one thing: **tell you which lines of a stream match a
    pattern**.
@@ -150,8 +158,7 @@ challenge, so the same thing is never shown twice.
    e  open your editor
 
    /tmp/walk/data/workspaces/build-your-own-grep
-────────────────────────────────────────────────────────────────────────────────────────────────────
-l language  ·  s start  ·  e editor  ·  t test  ·  q back
+ NORMAL  CHALLENGE  1.0.0                                                   S START  T TEST  ? HELP
 ```
 
 The author is shown because this is the screen where someone decides to run code
@@ -161,7 +168,8 @@ text belongs on a reading surface, not in a preview.
 ### Workspace
 
 ```
-▎ pantheon  dev                 build-your-own-grep
+◇ PANTHEON  0.1.0                                                               build-your-own-grep
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep
 
@@ -173,20 +181,21 @@ text belongs on a reading surface, not in a preview.
 
    t  run the tests
    e  open your editor
-────────────────────────────────────────────────────────────────────────────────────────────────────
-t test  ·  e editor  ·  q home
+ NORMAL  WORKSPACE  GO  ATTEMPTED                                          T TEST  E EDITOR  ? HELP
 ```
 
 ### History
 
 ```
-▎ pantheon  dev                             history
+◇ PANTHEON  0.1.0
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    0 completed  ·  1 in progress
 
-     › build-your-own-grep                       1.0.0  go  attempted
-────────────────────────────────────────────────────────────────────────────────────────────────────
-j/k move  ·  enter open  ·  q back
+   ╭─ WORKSPACES ─────────────────────────────────────────────────────────────────────────────╮
+   │   › build-your-own-grep                       1.0.0  go  attempted                       │
+   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+ NORMAL  HISTORY  1 WORKSPACE                                                    ENTER OPEN  ? HELP
 ```
 
 A history that only remembers successes is a leaderboard, not a record: the failed
@@ -220,25 +229,25 @@ The notice names the challenge, the version, the author from the cached manifest
 and what Pantheon does not protect. It goes to stderr, so stdout stays a result.
 
 Accepting is an act, not a setting: `--yes` in a script, or the prompt in a
-terminal — or the same notice as an overlay in the interface:
+terminal — or the same notice as a panel in the interface:
 
 ```
-▎ pantheon  dev                             consent
+◇ PANTHEON  0.1.0                                                                           consent
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-   Before this runs
-
-     challenge    build-your-own-grep
-     version      1.0.0  go
-     author       Pantheon
-     code         the starter and the test suite will be built and run
-     risk         This runs as you, on this machine: it can read your files, use your network,
-                  and write where you can write. Pantheon limits time and output. It is not a
-                  sandbox.
-     docs         docs/SECURITY.md
-
-   y run it  ·  n cancel
-────────────────────────────────────────────────────────────────────────────────────────────────────
-y run it  ·  n cancel
+   ╭─ BEFORE THIS RUNS ───────────────────────────────────────────────────────────────────────╮
+   │   challenge    build-your-own-grep                                                       │
+   │   version      1.0.0  go                                                                 │
+   │   author       Pantheon                                                                  │
+   │   code         the starter and the test suite will be built and run                      │
+   │   risk         This runs as you, on this machine: it can read your files, use your       │
+   │                network, and write where you can write. Pantheon limits time and output.  │
+   │                It is not a sandbox.                                                      │
+   │   docs         docs/SECURITY.md                                                          │
+   │                                                                                          │
+   │ y run it  ·  n cancel                                                                    │
+   ╰──────────────────────────────────────────────────────────────────────────────────────────╯
+ NORMAL  CONSENT  GO  ATTEMPTED                                                     Y RUN  N CANCEL
 ```
 
 After accepting, the suite runs with your own toolchain:
@@ -281,11 +290,12 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
 ### Results, in the interface
 
 ```
-▎ pantheon  dev       build-your-own-grep · results
+◇ PANTHEON  0.1.0                                                               build-your-own-grep
+    HOME   EXPLORE   WORKSPACE   HISTORY   SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────
    build-your-own-grep  1.0.0  go
 
-   ✗ 10 failed   0 passed in 162ms
+   ✗ 10 failed   0 passed in 164ms
 
      › ✗ challenge/TestMatchLiteralSubstring
        ✗ challenge/TestMatchTreatsPatternAsRegularExpression
@@ -297,8 +307,7 @@ again ([ADR-014](adr/ADR-014-consent-before-execution.md)).
        ✗ challenge/TestSearchEmptyInput
        ✗ challenge/TestSearchHandlesLinesLongerThanAScannerBuffer
        ✗ challenge/TestSearchAppliesInvert
-────────────────────────────────────────────────────────────────────────────────────────────────────
-j/k move  ·  d detail  ·  t run again  ·  q back
+ NORMAL  RESULTS  1.0.0                                                   D DETAIL  T RERUN  ? HELP
 ```
 
 ## 6. Where the bytes go

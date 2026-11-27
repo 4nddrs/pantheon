@@ -45,54 +45,52 @@ func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
-// viewHome is the front door: the masthead, one line of orientation, and at most
-// two cards. Everything else lives one keystroke away in the footer, which is why
-// this screen no longer repeats the shortcut list.
+// viewHome is the front door: the mark, one question, and at most two panels.
+// Everything else lives one keystroke away, which is why the body no longer
+// repeats the shortcut list.
 func (m *Model) viewHome() string {
 	theme, g, width := m.theme, m.glyphs, m.contentWidth()
 
 	if m.catalogErr != nil || m.catalog == nil {
-		return m.margin() + m.homeWithoutCatalog()
+		return m.homeWithoutCatalog()
 	}
 
 	var blocks []string
 
-	if banner := m.banner(width); banner != "" {
-		blocks = append(blocks, banner)
+	blocks = append(blocks, m.welcome(width))
+	blocks = append(blocks, theme.Title("What are we building today?"))
+	if summary := m.summary(); summary != "" {
+		blocks = append(blocks, theme.Faint(summary))
 	}
-
-	blocks = append(blocks, theme.Title(m.greeting()))
-	blocks = append(blocks, theme.Faint(ui.Truncate(m.summary(), width, g.Ellipsis)))
 
 	latest, resuming := m.resumeCandidate()
 	sameAsToday := resuming && m.today != nil && latest.ChallengeID == m.today.ID
 
 	if m.today != nil {
-		blocks = append(blocks,
-			theme.Section("today  "+m.todayDate, width, g)+"\n"+
-				theme.Card(g, m.todayCard(width, sameAsToday)))
+		blocks = append(blocks, theme.Panel(g, "today  "+m.todayDate,
+			m.todayContent(width-4, sameAsToday), width, ui.PanelFocused))
 	}
 
 	// Showing the same challenge twice is noise. When the workspace to resume is
-	// today's challenge, one card carries both actions.
+	// today's challenge, one panel carries both actions.
 	if resuming && !sameAsToday {
-		blocks = append(blocks,
-			theme.Section("continue", width, g)+"\n"+
-				theme.Card(g, m.resumeCard(latest, width)))
+		blocks = append(blocks, theme.Panel(g, "continue",
+			m.resumeContent(latest, width-4), width, ui.PanelDefault))
 	}
 
 	return ui.JoinVertical(blocks...)
 }
 
-// banner draws the masthead, respecting the reveal animation and the width. A
-// clipped block-letter mark is worse than none, so it simply does not appear on a
-// terminal that cannot hold it.
-func (m *Model) banner(width int) string {
-	masthead := m.glyphs.BannerWidth()
-	if masthead == 0 || width < masthead {
-		return ""
+// welcome is the landing banner. The wordmark reveals letter by letter unless
+// motion was suppressed; the symbol, the promise and the greeting are never
+// withheld, because an entrance must not delay information.
+func (m *Model) welcome(width int) string {
+	columns := -1
+	if m.reveal >= 0 {
+		columns = m.reveal
 	}
-	return m.theme.Banner(m.glyphs, m.reveal)
+	return m.theme.Welcome(m.glyphs, "pantheon",
+		"code for the love of it.", m.greeting(), columns)
 }
 
 func (m *Model) summary() string {
@@ -117,43 +115,52 @@ func (m *Model) summary() string {
 	return summary
 }
 
-// todayCard is one line of identity, one of description, and the key that opens
-// it. Metadata sits on the right edge so the card scans as a column.
-func (m *Model) todayCard(width int, resuming bool) []string {
+// row aligns a left label and a right metadata column inside a panel.
+func (m *Model) row(left, right string, width int) string {
+	right = strings.ToUpper(right)
+	gap := width - len([]rune(left)) - len([]rune(right))
+	if gap < 1 {
+		gap = 1
+	}
+	return m.theme.Lavender(left) + strings.Repeat(" ", gap) + m.theme.Faint(right)
+}
+
+// todayContent is one line of identity, one of description, and the keys that act
+// on it. Metadata sits on the right edge so the panel scans as a column.
+func (m *Model) todayContent(width int, resuming bool) string {
 	theme, g := m.theme, m.glyphs
 	entry := m.today
 
 	meta := make([]string, 0, 3)
-	for _, value := range []string{entry.Difficulty, entry.DisplayTime()} {
-		if value != "" && value != "-" {
-			meta = append(meta, value)
-		}
+	if entry.Difficulty != "" {
+		meta = append(meta, entry.Difficulty)
+	}
+	if entry.DisplayTime() != "-" {
+		meta = append(meta, entry.DisplayTime())
 	}
 	if len(entry.Languages) > 0 {
 		meta = append(meta, entry.Languages[0])
 	}
 
-	lines := []string{
-		twoTone(theme, entry.ID, strings.Join(meta, " "+g.Dot+" "), width),
-	}
+	lines := []string{m.row(entry.ID, strings.Join(meta, " "+g.Dot+" "), width)}
 	if entry.Description != "" {
-		lines = append(lines, theme.Muted(
-			ui.Truncate(entry.Description, width, g.Ellipsis)))
+		lines = append(lines, theme.Muted(ui.Truncate(entry.Description, width, g.Ellipsis)))
 	}
-	actions := theme.Accent("t") + " " + theme.Muted("open it")
+
+	actions := theme.Secondary("t") + " " + theme.Muted("open")
 	if resuming {
 		actions += theme.Faint("   "+g.Dot+"   ") +
-			theme.Accent("w") + " " + theme.Muted("resume")
+			theme.Secondary("w") + " " + theme.Muted("resume")
 	}
 	lines = append(lines, actions)
-	return lines
+	return strings.Join(lines, "\n")
 }
 
-func (m *Model) resumeCard(latest WorkspaceSummary, width int) []string {
-	theme := m.theme
+func (m *Model) resumeContent(latest WorkspaceSummary, width int) string {
+	theme, g := m.theme, m.glyphs
 
 	lines := []string{
-		twoTone(theme, latest.ChallengeID, latest.ChallengeVersion+"  "+latest.Language, width),
+		m.row(latest.ChallengeID, latest.ChallengeVersion+"  "+latest.Language, width),
 	}
 
 	state := theme.Muted("not run yet")
@@ -164,24 +171,13 @@ func (m *Model) resumeCard(latest WorkspaceSummary, width int) []string {
 		state = theme.Muted("in progress")
 	}
 	if latest.LastOpenedAt != nil {
-		state += theme.Faint("   "+m.glyphs.Dot+"   ") +
+		state += theme.Faint("   "+g.Dot+"   ") +
 			theme.Faint("opened "+humanAgo(*latest.LastOpenedAt))
 	}
 	lines = append(lines, state)
 
-	lines = append(lines, theme.Accent("w")+"  "+theme.Muted("resume"))
-	return lines
-}
-
-// twoTone renders a left/right pair aligned to width. The arithmetic runs on the
-// plain strings and styling happens afterwards, because a styled string cannot be
-// measured by its length.
-func twoTone(theme ui.Theme, left, right string, width int) string {
-	gap := width - len([]rune(left)) - len([]rune(right))
-	if gap < 1 {
-		gap = 1
-	}
-	return theme.Accent(left) + strings.Repeat(" ", gap) + theme.Muted(right)
+	lines = append(lines, theme.Secondary("w")+" "+theme.Muted("resume"))
+	return strings.Join(lines, "\n")
 }
 
 // humanAgo is the only relative time the interface shows. Anything older than a
@@ -213,14 +209,18 @@ func (m *Model) homeWithoutCatalog() string {
 		"Press r to synchronise, or set challenge.source in config.yaml.")
 }
 
-// greeting is intentionally not personalised: Pantheon does not know your name and
-// should not pretend to.
+// greeting reads the clock the model was given, so it is testable and never
+// pretends to know more than the time of day.
 func (m *Model) greeting() string {
-	switch {
-	case len(m.workspaces) == 0:
-		return "Code for the love of it."
+	switch hour := m.now().Hour(); {
+	case hour < 5:
+		return "Still up. Respect."
+	case hour < 12:
+		return "Good morning."
+	case hour < 18:
+		return "Good afternoon."
 	default:
-		return "Welcome back."
+		return "Good evening."
 	}
 }
 
