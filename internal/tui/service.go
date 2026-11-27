@@ -1,0 +1,104 @@
+// Package tui is Pantheon's interactive terminal frontend.
+//
+// It renders and routes. Every database read, network call and process launch
+// happens behind the Service interface, so the interface stays responsive, the
+// screens stay testable, and no rendering function can block on I/O.
+package tui
+
+import (
+	"context"
+	"time"
+
+	"github.com/4nddrs/pantheon/internal/catalog"
+	"github.com/4nddrs/pantheon/internal/editor"
+	"github.com/4nddrs/pantheon/internal/runner"
+)
+
+// WorkspaceSummary is one workspace as the UI needs it.
+type WorkspaceSummary struct {
+	ChallengeID      string
+	ChallengeVersion string
+	Language         string
+	Path             string
+	State            string
+	CreatedAt        time.Time
+	LastOpenedAt     *time.Time
+}
+
+// Completed reports whether the workspace has a recorded completion.
+func (w WorkspaceSummary) Completed() bool { return w.State == "completed" }
+
+// Detail is everything the challenge screen shows.
+type Detail struct {
+	Entry catalog.Entry
+	// Authors, License and Tags come from the manifest when the package is
+	// installed; the catalog carries only what listings need.
+	Authors []string
+	License string
+	Tags    []string
+	// Instructions is the rendered-free Markdown body, empty when the package is
+	// not installed yet.
+	Instructions string
+	Hints        string
+	Installed    bool
+	// WorkspacePath is set when the user already has a workspace for this
+	// challenge.
+	WorkspacePath string
+}
+
+// StartResult is the outcome of creating a workspace.
+type StartResult struct {
+	Workspace     string
+	Challenge     string
+	Version       string
+	Language      string
+	Downloaded    bool
+	ToolchainHint string
+}
+
+// TestResultView is the outcome of a test run.
+type TestResultView struct {
+	Challenge string
+	Version   string
+	Language  string
+	Workspace string
+	Result    runner.Result
+	Toolchain runner.Toolchain
+}
+
+// SyncResult is the outcome of a catalog refresh.
+type SyncResult struct {
+	CatalogVersion string
+	Changed        bool
+	Offline        bool
+	Warning        string
+	Challenges     int
+	Added          []string
+	Removed        []string
+}
+
+// Service is everything the TUI may ask the application to do.
+//
+// Every method takes a context and returns errors rather than panicking: a
+// missing catalog is a screen with an explanation, not a crash.
+type Service interface {
+	// Catalog returns the last known good catalog. It never touches the network.
+	Catalog(ctx context.Context) (*catalog.Catalog, error)
+	// Sync refreshes the catalog.
+	Sync(ctx context.Context) (SyncResult, error)
+	// Workspaces lists recorded workspaces, newest first.
+	Workspaces(ctx context.Context) ([]WorkspaceSummary, error)
+	// Detail loads the challenge screen for one challenge id.
+	Detail(ctx context.Context, id string) (Detail, error)
+	// Start creates a workspace for a challenge in a language.
+	Start(ctx context.Context, id, language string) (StartResult, error)
+	// Test runs the pinned suite against a workspace.
+	Test(ctx context.Context, workspacePath string) (TestResultView, error)
+	// EditorFor resolves the editor for a workspace. The second result is false
+	// when no editor is configured, which the UI reports instead of guessing.
+	EditorFor(dir string) (editor.Spec, bool)
+	// WorkspaceDirFor returns the directory a challenge would use.
+	WorkspaceDirFor(challengeID string) string
+	// BuildInfo is the one-line version shown in the header.
+	BuildInfo() string
+}

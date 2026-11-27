@@ -194,7 +194,7 @@ func (a *App) OpenEditor(ctx context.Context, dir string) (string, error) {
 		return "", nil
 	}
 
-	if err := editor.Open(ctx, editor.Options{Command: choice.Command, Dir: dir}); err != nil {
+	if err := editor.Interactive(ctx, editor.Options{Spec: editor.Spec{Command: choice.Command, Dir: dir}}); err != nil {
 		return choice.Command, err
 	}
 	return choice.Command, nil

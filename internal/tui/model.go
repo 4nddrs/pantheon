@@ -1,0 +1,480 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/bubbles/spinner"
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/4nddrs/pantheon/internal/catalog"
+	"github.com/4nddrs/pantheon/internal/ui"
+)
+
+// Options configures a TUI session.
+type Options struct {
+	Service       Service
+	Theme         ui.Theme
+	Glyphs        ui.Glyphs
+	ReducedMotion bool
+}
+
+// Model is the whole application state. Screens are values of one model rather
+// than independent programs, so global state (size, theme, catalog) has exactly
+// one owner.
+type Model struct {
+	svc           Service
+	theme         ui.Theme
+	glyphs        ui.Glyphs
+	keys          Keys
+	reducedMotion bool
+
+	width, height int
+	screen        screen
+	back          screen
+
+	catalog    *catalog.Catalog
+	catalogErr error
+	workspaces []WorkspaceSummary
+
+	entries  []catalog.Entry
+	filtered []catalog.Entry
+	cursor   int
+	offset   int
+
+	filterField  int
+	filterValues [3]string
+	search       textinput.Model
+	searching    bool
+
+	detail        *Detail
+	languageIndex int
+
+	workspace *WorkspaceSummary
+	results   *TestResultView
+	resultPos int
+	showLog   bool
+
+	loading  bool
+	spinner  spinner.Model
+	status   string
+	statusAt time.Time
+	err      error
+}
+
+// New builds a model. It performs no I/O: the first screen paints immediately and
+// data arrives through commands.
+func New(opts Options) *Model {
+	theme := opts.Theme
+	if theme.Name == "" {
+		theme = ui.NewTheme("default", false)
+	}
+	glyphs := opts.Glyphs
+	if glyphs.Rule == "" {
+		glyphs = ui.UnicodeGlyphs
+	}
+
+	search := textinput.New()
+	search.Placeholder = "search title or description"
+	search.Prompt = ""
+
+	spin := spinner.New()
+	spin.Spinner = spinner.Line
+
+	return &Model{
+		svc:           opts.Service,
+		theme:         theme,
+		glyphs:        glyphs,
+		keys:          DefaultKeys(),
+		reducedMotion: opts.ReducedMotion,
+		screen:        screenHome,
+		search:        search,
+		spinner:       spin,
+		filterValues:  [3]string{"", "", ""},
+		width:         80,
+		height:        24,
+	}
+}
+
+// Init starts the two loads the home screen needs.
+func (m *Model) Init() tea.Cmd {
+	return tea.Batch(loadCatalog(m.svc), loadWorkspaces(m.svc))
+}
+
+// Update is the single entry point for every message.
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch typed := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = typed.Width, typed.Height
+		return m, nil
+
+	case spinner.TickMsg:
+		if !m.loading {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.spinner, cmd = m.spinner.Update(typed)
+		return m, cmd
+
+	case catalogLoadedMsg:
+		m.loading = false
+		m.catalog, m.catalogErr = typed.catalog, typed.err
+		m.rebuildEntries()
+		return m, nil
+
+	case workspacesLoadedMsg:
+		m.workspaces = typed.workspaces
+		if typed.err != nil {
+			m.err = typed.err
+		}
+		return m, nil
+
+	case detailLoadedMsg:
+		m.loading = false
+		if typed.err != nil {
+			m.err = typed.err
+			return m, nil
+		}
+		m.detail = typed.detail
+		m.languageIndex = 0
+		m.back = m.screen
+		m.screen = screenDetail
+		return m, nil
+
+	case startedMsg:
+		m.loading = false
+		if typed.err != nil {
+			m.err = typed.err
+			return m, nil
+		}
+		m.status = fmt.Sprintf("workspace created at %s", typed.result.Workspace)
+		m.statusAt = time.Now()
+		ws := WorkspaceSummary{
+			ChallengeID:      typed.result.Challenge,
+			ChallengeVersion: typed.result.Version,
+			Language:         typed.result.Language,
+			Path:             typed.result.Workspace,
+			State:            "created",
+		}
+		m.workspace = &ws
+		m.back = m.screen
+		m.screen = screenWorkspace
+		return m, loadWorkspaces(m.svc)
+
+	case testedMsg:
+		m.loading = false
+		if typed.err != nil {
+			m.err = typed.err
+			return m, nil
+		}
+		m.results = &typed.view
+		m.resultPos = 0
+		m.showLog = false
+		m.back = m.screen
+		m.screen = screenResults
+		return m, loadWorkspaces(m.svc)
+
+	case syncedMsg:
+		m.loading = false
+		if typed.err != nil {
+			m.err = typed.err
+			return m, nil
+		}
+		m.status = syncStatus(typed.result)
+		m.statusAt = time.Now()
+		return m, loadCatalog(m.svc)
+
+	case editorReturnedMsg:
+		if typed.err != nil {
+			m.err = typed.err
+			return m, nil
+		}
+		m.status = "editor closed"
+		m.statusAt = time.Now()
+		return m, nil
+
+	case tea.KeyMsg:
+		return m.handleKey(typed)
+	}
+
+	return m, nil
+}
+
+func syncStatus(result SyncResult) string {
+	switch {
+	case result.Offline:
+		return "offline: using the cached catalog"
+	case result.Changed:
+		return "catalog updated to " + result.CatalogVersion
+	default:
+		return "catalog is current (" + result.CatalogVersion + ")"
+	}
+}
+
+// handleKey applies global keys first, then delegates to the active screen.
+func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if matches(msg, m.keys.Quit) {
+		return m, tea.Quit
+	}
+
+	// Search input owns the keyboard while it is open, except for escape.
+	if m.searching && m.screen == screenExplore {
+		if matches(msg, []string{"esc"}) {
+			m.searching = false
+			m.search.Blur()
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.search, cmd = m.search.Update(msg)
+		m.applyFilters()
+		return m, cmd
+	}
+
+	// H jumps to history from anywhere, so progress is one keystroke away no
+	// matter how deep the user is.
+	if matches(msg, []string{"H"}) && m.screen != screenHistory && m.screen != screenHelp {
+		m.screen = screenHistory
+		return m, nil
+	}
+
+	if matches(msg, m.keys.Help) && m.screen != screenHelp {
+		m.back = m.screen
+		m.screen = screenHelp
+		return m, nil
+	}
+	if matches(msg, m.keys.Back) {
+		return m, m.goBack()
+	}
+
+	switch m.screen {
+	case screenHome:
+		return m, m.updateHome(msg)
+	case screenExplore:
+		return m, m.updateExplore(msg)
+	case screenDetail:
+		return m, m.updateDetail(msg)
+	case screenWorkspace:
+		return m, m.updateWorkspace(msg)
+	case screenResults:
+		return m, m.updateResults(msg)
+	case screenHistory:
+		return m, m.updateHistory(msg)
+	}
+	return m, nil
+}
+
+// goBack pops to the previous screen, or stays put at a root.
+func (m *Model) goBack() tea.Cmd {
+	switch m.screen {
+	case screenHome:
+		return tea.Quit
+	case screenHelp:
+		m.screen = m.back
+	case screenDetail:
+		m.screen = screenExplore
+	case screenResults:
+		if m.workspace != nil {
+			m.screen = screenWorkspace
+			return nil
+		}
+		m.screen = screenDetail
+	case screenWorkspace:
+		m.screen = screenHome
+	case screenExplore, screenHistory:
+		m.screen = screenHome
+	}
+	m.err = nil
+	return nil
+}
+
+// View composes the frame: header, content, footer. Every screen returns content
+// only, which is what keeps the visual rhythm identical across six views.
+func (m *Model) View() string {
+	if m.width < 24 || m.height < 8 {
+		return m.theme.Warning("terminal too small") + "\n" +
+			m.theme.Muted(fmt.Sprintf("%dx%d — need at least 24x8", m.width, m.height))
+	}
+
+	var body string
+	switch m.screen {
+	case screenHome:
+		body = m.viewHome()
+	case screenExplore:
+		body = m.viewExplore()
+	case screenDetail:
+		body = m.viewDetail()
+	case screenWorkspace:
+		body = m.viewWorkspace()
+	case screenResults:
+		body = m.viewResults()
+	case screenHistory:
+		body = m.viewHistory()
+	case screenHelp:
+		body = m.helpView()
+	}
+
+	header := m.viewHeader()
+	footer := ui.Truncate(m.viewFooter(), m.width, m.glyphs.Ellipsis)
+
+	available := m.height - 4 // header, two rules, footer
+	if available < 1 {
+		available = 1
+	}
+	body = indentBlock(body, 3)
+	return header + "\n" +
+		m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n" +
+		fitLines(body, available) + "\n" +
+		m.theme.Faint(strings.Repeat(m.glyphs.Rule, m.width)) + "\n" +
+		footer
+}
+
+func (m *Model) viewHeader() string {
+	left := m.theme.Title("pantheon") + "  " + m.theme.Faint(m.svc.BuildInfo())
+
+	if m.screen == screenHome {
+		return left
+	}
+	crumb := m.crumb()
+	right := m.theme.Muted(crumb)
+	if m.width > len([]rune(left))+len([]rune(crumb))+8 {
+		gap := m.width - len([]rune(left)) - len([]rune(crumb)) - 2
+		return left + strings.Repeat(" ", gap) + right
+	}
+	return left + "  " + right
+}
+
+func (m *Model) crumb() string {
+	switch m.screen {
+	case screenExplore:
+		return "explore"
+	case screenDetail:
+		if m.detail != nil {
+			return m.detail.Entry.ID
+		}
+		return "challenge"
+	case screenWorkspace:
+		if m.workspace != nil {
+			return m.workspace.ChallengeID
+		}
+		return "workspace"
+	case screenResults:
+		if m.results != nil {
+			return m.results.Challenge + " · results"
+		}
+		return "results"
+	case screenHistory:
+		return "history"
+	case screenHelp:
+		return "help"
+	}
+	return ""
+}
+
+func (m *Model) viewFooter() string {
+	if m.err != nil {
+		return m.theme.Failure("pantheon: " + firstLine(m.err.Error()))
+	}
+	if m.loading {
+		return m.theme.Loading(m.spinner.View(), "working", m.reducedMotion)
+	}
+	if m.status != "" && time.Since(m.statusAt) < 8*time.Second {
+		return m.theme.Muted(m.status)
+	}
+
+	g := m.glyphs
+	switch m.screen {
+	case screenHome:
+		return m.theme.Hints(g, [2]string{"e", "explore"}, [2]string{"w", "continue"},
+			[2]string{"H", "history"}, [2]string{"?", "help"}, [2]string{"q", "quit"})
+	case screenExplore:
+		return m.theme.Hints(g, [2]string{"/", "search"}, [2]string{"f", "filter"},
+			[2]string{"enter", "details"}, [2]string{"q", "back"})
+	case screenDetail:
+		return m.theme.Hints(g, [2]string{"l", "language"}, [2]string{"s", "start"},
+			[2]string{"e", "editor"}, [2]string{"t", "test"}, [2]string{"q", "back"})
+	case screenWorkspace:
+		return m.theme.Hints(g, [2]string{"t", "test"}, [2]string{"e", "editor"},
+			[2]string{"q", "home"})
+	case screenResults:
+		return m.theme.Hints(g, [2]string{"j/k", "move"}, [2]string{"d", "detail"},
+			[2]string{"t", "run again"}, [2]string{"q", "back"})
+	case screenHistory:
+		return m.theme.Hints(g, [2]string{"j/k", "move"}, [2]string{"enter", "open"},
+			[2]string{"q", "back"})
+	case screenHelp:
+		return m.theme.Muted("Pantheon never needs a mouse.") + m.theme.Faint("  "+g.Dot+"  ") +
+			m.theme.Hints(g, [2]string{"q", "close help"})
+	}
+	return ""
+}
+
+// contentWidth is the column budget: capped at 92 so a wide terminal does not
+// stretch a paragraph into an unreadable line.
+func (m *Model) contentWidth() int { return ui.Clamp(m.width-6, 20, 92) }
+
+func (m *Model) margin() string { return "" }
+
+// indentBlock applies the left margin to every non-empty line. Indenting in the
+// frame rather than at each call site is what keeps six screens on one rhythm;
+// prefixing a multi-line string with a margin only indents its first line.
+func indentBlock(s string, margin int) string {
+	if s == "" {
+		return ""
+	}
+	prefix := ui.Indent(margin)
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		if line == "" {
+			continue
+		}
+		lines[i] = prefix + line
+	}
+	return strings.Join(lines, "\n")
+}
+
+// bodyHeight is how many lines a screen may use.
+func (m *Model) bodyHeight() int { return ui.Clamp(m.height-6, 4, 60) }
+
+// fitLines keeps content inside the frame so a long list never pushes the footer
+// off screen.
+func fitLines(s string, max int) string {
+	lines := strings.Split(s, "\n")
+	if len(lines) <= max {
+		return s
+	}
+	if max <= 1 {
+		return lines[0]
+	}
+	return strings.Join(lines[:max-1], "\n") + "\n" + "…"
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return s[:i]
+	}
+	return s
+}
+
+// scroll keeps the cursor visible inside a window of visible rows.
+func (m *Model) scroll(cursor, total, visible int) int {
+	if cursor < m.offset {
+		m.offset = cursor
+	}
+	if cursor >= m.offset+visible {
+		m.offset = cursor - visible + 1
+	}
+	maxOffset := total - visible
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	m.offset = ui.Clamp(m.offset, 0, maxOffset)
+	return m.offset
+}
+
+// withTimeout bounds every service call so a hung filesystem cannot freeze the UI.
+func withTimeout() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), 90*time.Second)
+}

@@ -1,0 +1,155 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/4nddrs/pantheon/internal/ui"
+)
+
+func (m *Model) updateDetail(msg tea.KeyMsg) tea.Cmd {
+	if m.detail == nil {
+		return nil
+	}
+	entry := m.detail.Entry
+
+	switch {
+	case matches(msg, m.keys.Language):
+		if len(entry.Languages) > 0 {
+			m.languageIndex = (m.languageIndex + 1) % len(entry.Languages)
+		}
+
+	case matches(msg, m.keys.Start):
+		m.loading = true
+		m.err = nil
+		return tea.Batch(startChallenge(m.svc, entry.ID, m.selectedLanguage()), m.spinner.Tick)
+
+	case matches(msg, m.keys.Edit):
+		if m.detail.WorkspacePath == "" {
+			m.err = fmt.Errorf("no workspace yet — press s to create one")
+			return nil
+		}
+		return editorCommand(m, m.detail.WorkspacePath)
+
+	case matches(msg, m.keys.Test):
+		if m.detail.WorkspacePath == "" {
+			m.err = fmt.Errorf("no workspace yet — press s to create one")
+			return nil
+		}
+		m.loading = true
+		m.err = nil
+		return tea.Batch(runTests(m.svc, m.detail.WorkspacePath), m.spinner.Tick)
+	}
+	return nil
+}
+
+func (m *Model) selectedLanguage() string {
+	if m.detail == nil || len(m.detail.Entry.Languages) == 0 {
+		return ""
+	}
+	return m.detail.Entry.Languages[m.languageIndex]
+}
+
+func (m *Model) viewDetail() string {
+	if m.detail == nil {
+		return m.margin() + m.theme.Loading(m.spinner.View(), "loading challenge", m.reducedMotion)
+	}
+
+	theme, g, width := m.theme, m.glyphs, m.contentWidth()
+	entry := m.detail.Entry
+
+	var blocks []string
+
+	title := entry.Title
+	if entry.Subtitle != "" {
+		title += "  " + theme.Muted(entry.Subtitle)
+	}
+	blocks = append(blocks, theme.Title(ui.Truncate(title, width, g.Ellipsis)))
+
+	meta := []string{
+		theme.Badge(entry.Category),
+		theme.Badge(entry.Difficulty),
+		entry.DisplayTime(),
+	}
+	if m.detail.Installed {
+		meta = append(meta, theme.Success("installed"))
+	} else {
+		meta = append(meta, theme.Muted("not downloaded"))
+	}
+	blocks = append(blocks, strings.Join(meta, theme.Faint("  "+g.Dot+"  ")))
+
+	blocks = append(blocks, m.languageLine(width))
+
+	if entry.Description != "" {
+		blocks = append(blocks, theme.Body(ui.Wrap(entry.Description, width)))
+	}
+
+	if m.detail.Installed && m.detail.Instructions != "" {
+		preview := ui.Truncate(roflatten(m.detail.Instructions), m.bodyHeight()*width/2, g.Ellipsis)
+		blocks = append(blocks,
+			theme.Heading("instructions")+"\n"+
+				theme.Muted(ui.Wrap(preview, width)))
+	} else if !m.detail.Installed {
+		blocks = append(blocks, theme.Muted(
+			"Instructions appear once the package is downloaded (press s)."))
+	}
+
+	blocks = append(blocks, m.detailActions())
+	return ui.JoinVertical(blocks...)
+}
+
+func (m *Model) languageLine(width int) string {
+	theme := m.theme
+	entry := m.detail.Entry
+	if len(entry.Languages) == 0 {
+		return theme.Muted("no languages declared")
+	}
+
+	parts := make([]string, 0, len(entry.Languages))
+	for i, lang := range entry.Languages {
+		if i == m.languageIndex {
+			parts = append(parts, theme.Accent("["+lang+"]"))
+		} else {
+			parts = append(parts, theme.Faint(lang))
+		}
+	}
+	return theme.Muted("language  ") + strings.Join(parts, " ")
+}
+
+func (m *Model) detailActions() string {
+	theme := m.theme
+	var rows [][2]string
+
+	if m.detail.WorkspacePath == "" {
+		rows = append(rows, [2]string{"s", "create a workspace in " + m.selectedLanguage()})
+	} else {
+		rows = append(rows, [2]string{"t", "run the tests"})
+		rows = append(rows, [2]string{"e", "open your editor"})
+	}
+
+	var b strings.Builder
+	for _, row := range rows {
+		b.WriteString(theme.Accent(row[0]) + "  " + theme.Muted(row[1]) + "\n")
+	}
+	if m.detail.WorkspacePath != "" {
+		b.WriteString("\n" + theme.Faint(m.detail.WorkspacePath))
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// roflatten collapses a Markdown body to its first meaningful lines. Full
+// rendering with Glamour belongs on a dedicated reading surface, not a preview.
+func roflatten(markdown string) string {
+	lines := strings.Split(markdown, "\n")
+	out := make([]string, 0, len(lines))
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		out = append(out, trimmed)
+	}
+	return strings.Join(out, " ")
+}

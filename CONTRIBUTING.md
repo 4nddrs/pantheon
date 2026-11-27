@@ -36,6 +36,8 @@ was already broken.
 | **Do not claim a sandbox.** | Timeouts and output caps are not isolation. Say what is true (ADR-008). |
 | **Never fabricate functionality.** | A command without an implementation returns exit code 3 and names the gap. A believable placeholder is worse than an honest one. |
 | **No silent fallbacks.** | Unknown configuration keys, unexpected package entries, and unsupported spec versions are errors with explanations, not guesses. |
+| **No colour or glyph inside `internal/tui`.** | Screens ask the theme for meaning. A literal colour is a screen that ignores the user's theme and our fallbacks (ADR-012). |
+| **Every screen returns a body.** | The frame owns margins, rules and shortcuts. A screen that draws its own header breaks the rhythm. |
 
 ---
 

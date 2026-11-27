@@ -3,9 +3,11 @@ package cli
 import (
 	"fmt"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
 	"github.com/4nddrs/pantheon/internal/buildinfo"
+	"github.com/4nddrs/pantheon/internal/tui"
 	"github.com/4nddrs/pantheon/internal/ui"
 )
 
@@ -18,6 +20,23 @@ func runWelcome(cmd *cobra.Command, ctx *Context, theme ui.Theme) error {
 		return err
 	}
 	defer runtime.Close()
+
+	// The interface is the product. A pipe gets the plain summary instead, so
+	// `pantheon` in a script never tries to draw a full-screen program.
+	if ctx.IsTerminal {
+		model := tui.New(tui.Options{
+			Service:       tuiAdapter{runtime: runtime},
+			Theme:         theme,
+			Glyphs:        ui.ResolveGlyphs(ctx.Getenv),
+			ReducedMotion: ui.ReduceMotion(ctx.Getenv),
+		})
+		program := tea.NewProgram(model,
+			tea.WithAltScreen(),
+			tea.WithOutput(cmd.OutOrStdout()),
+		)
+		_, err := program.Run()
+		return err
+	}
 
 	out := cmd.OutOrStdout()
 

@@ -7,10 +7,10 @@ programming. It is not a productivity tool, not an interview platform, and not a
 AI agent. It offers thoughtfully designed challenges, in a calm environment that
 respects the terminal, editor, and toolchain you already use.
 
-> **Status: Phase 04 — distribution and execution.** You can synchronise a
-> catalog, discover challenges, download one, create a workspace, open it in your
-> editor, run its tests with your own toolchain, and come back later to your work.
-> The interactive browser (`today`) is not implemented and says so.
+> **Status: Phase 05 — visual identity.** Running `pantheon` opens a full-screen
+> interface: browse, inspect, choose a language, create a workspace, open your own
+> editor, run the tests, and see the result without leaving the terminal. The
+> `today` command is still an honest gap.
 
 ## Install
 
@@ -25,6 +25,7 @@ Requires Go 1.24+. No C toolchain: SQLite is the pure-Go driver.
 ## Use
 
 ```bash
+pantheon                               # the interface
 pantheon sync                          # fetch and validate the catalog
 pantheon explore                       # list what is available
 pantheon start build-your-own-grep     # download, verify, create a workspace, open your editor
@@ -36,8 +37,32 @@ pantheon cache list                    # what is downloaded and what is in use
 
 | Command | State |
 | --- | --- |
-| `sync`, `explore`, `start`, `test`, `history`, `cache`, `config`, `version` | working |
+| `pantheon` (interface), `sync`, `explore`, `start`, `test`, `history`, `cache`, `config`, `version` | working |
 | `today` | named gap, exit code 3 |
+
+## The interface
+
+Six screens, one frame, keyboard only.
+
+| | |
+| --- | --- |
+| **home** | a greeting, the workspace to resume, a count, shortcuts |
+| **explore** | categories, difficulty, languages, search |
+| **challenge** | metadata, language selection, instructions, actions |
+| **workspace** | challenge, language, location, last result |
+| **results** | passed / failed / skipped / build error / timeout, per-test detail |
+| **history** | completed and in-progress, no gamification |
+
+`e` explore · `w` continue · `H` history · `j/k` move · `enter` open · `?` all
+shortcuts · `q` back · `ctrl+c` quit.
+
+Themes: `default`, `nord`, `catppuccin`, `gruvbox`, `mono`, and `terminal` — which
+uses your terminal's own sixteen colours. Set `theme` in the configuration file.
+
+Three capabilities degrade explicitly rather than silently:
+`NO_COLOR` or a pipe removes colour, `PANTHEON_ASCII=1` (or a non-UTF-8 locale)
+switches to ASCII markers, and `PANTHEON_NO_ANIMATION=1` removes motion. Your font
+is never assumed and no Nerd Font glyph is used.
 
 A gap with an honest message is a product decision, not an oversight. A
 plausible-looking placeholder would be worse: you cannot tell it is fake until it

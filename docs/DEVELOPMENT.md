@@ -141,7 +141,8 @@ catalog is used and the command says so.
 | `internal/packages` | download, verify, extract, install |
 | `internal/editor` | launching the user's editor |
 | `internal/testkit` | fixture challenges used by the tests |
-| `internal/ui` | themes and capability detection |
+| `internal/ui` | themes, glyph sets, spacing, components |
+| `internal/tui` | the interactive interface (Bubble Tea) |
 | `assets` | embedded schemas |
 
 Dependency rules live in [`ARCHITECTURE.md`](ARCHITECTURE.md) §4. The one worth
@@ -193,7 +194,34 @@ comment on `timeLayout` in `internal/store/store.go`.
 
 ---
 
-## 9. Conventions
+## 9. The interface
+
+`pantheon` with no arguments opens the full-screen interface when stdout is a
+terminal, and prints the plain summary when it is a pipe. That single condition is
+why CI and scripts never see an alternate screen.
+
+```bash
+go run ./cmd/pantheon              # full interface
+go run ./cmd/pantheon | cat        # plain summary
+PANTHEON_ASCII=1      go run ./cmd/pantheon   # force the ASCII glyph set
+PANTHEON_NO_ANIMATION=1 go run ./cmd/pantheon # no spinner, no motion
+NO_COLOR=1            go run ./cmd/pantheon   # no colour
+```
+
+Screens live in `internal/tui` as `func (m *Model) viewX() string` returning a body;
+`model.go` owns the frame, the keys, and the routing. To add a screen:
+
+1. Add a `screen` constant and a `viewX` body.
+2. Add its shortcuts to `helpSections()` in `keys.go` — the help overlay is
+   generated from the same map, so it cannot go stale.
+3. Add the screen to `TestScreensRenderWithinTheTerminalWidth`, which asserts every
+   line fits 56, 80, 120 and 200 columns. That test is the layout specification.
+
+The interface performs no I/O: everything goes through `tui.Service`, implemented by
+`cli.tuiAdapter`. A handler that blocks freezes the render loop, so new work is a
+`tea.Cmd`, never a direct call.
+
+## 10. Conventions
 
 - **Errors are user-facing.** If a message cannot tell the user what to do next,
   it is not finished.

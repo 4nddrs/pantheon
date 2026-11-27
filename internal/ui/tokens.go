@@ -1,0 +1,136 @@
+package ui
+
+import (
+	"os"
+	"strings"
+)
+
+// Spacing scale. A screen picks a step, never a number: consistent rhythm is what
+// makes six independently written screens look like one product.
+const (
+	SpaceXS = 0
+	SpaceS  = 1
+	SpaceM  = 2
+	SpaceL  = 3
+	SpaceXL = 4
+)
+
+// Indent returns a left margin of n columns.
+func Indent(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strings.Repeat(" ", n)
+}
+
+// Glyphs is the character set a screen draws with. Every field has an ASCII
+// equivalent, because assuming UTF-8 or a Nerd Font is how a tool looks broken on
+// someone else's terminal.
+type Glyphs struct {
+	Check    string
+	Cross    string
+	Dot      string
+	Arrow    string
+	Chevron  string
+	Ellipsis string
+	Rule     string
+	Star     string
+	Bullet   string
+}
+
+// UnicodeGlyphs is the default set.
+var UnicodeGlyphs = Glyphs{
+	Check:    "✓",
+	Cross:    "✗",
+	Dot:      "·",
+	Arrow:    "→",
+	Chevron:  "›",
+	Ellipsis: "…",
+	Rule:     "─",
+	Star:     "★",
+	Bullet:   "•",
+}
+
+// ASCIIGlyphs is the fallback for terminals without UTF-8.
+var ASCIIGlyphs = Glyphs{
+	Check:    "ok",
+	Cross:    "X",
+	Dot:      ".",
+	Arrow:    "->",
+	Chevron:  ">",
+	Ellipsis: "...",
+	Rule:     "-",
+	Star:     "*",
+	Bullet:   "*",
+}
+
+// ResolveGlyphs picks a set from the environment.
+//
+// PANTHEON_ASCII forces the fallback for a terminal that claims UTF-8 but renders
+// it badly, which is common over serial connections and some Windows setups.
+func ResolveGlyphs(getenv func(string) string) Glyphs {
+	if SupportsUnicode(getenv) {
+		return UnicodeGlyphs
+	}
+	return ASCIIGlyphs
+}
+
+// SupportsUnicode reports whether the locale looks like it can render UTF-8.
+// An unset locale is treated as capable: the overwhelming majority of terminals
+// in use are, and refusing them would be the worse default.
+func SupportsUnicode(getenv func(string) string) bool {
+	if getenv == nil {
+		return true
+	}
+	if getenv("PANTHEON_ASCII") != "" {
+		return false
+	}
+	locale := strings.ToLower(getenv("LC_ALL") + " " + getenv("LC_CTYPE") + " " + getenv("LANG"))
+	if strings.TrimSpace(locale) == "" {
+		return true
+	}
+	if strings.Contains(locale, "utf-8") || strings.Contains(locale, "utf8") {
+		return true
+	}
+	// A locale that is explicitly set to something else (C, POSIX) means ASCII.
+	return false
+}
+
+// ReduceMotion reports whether decorative motion should be suppressed.
+// PANTHEON_NO_ANIMATION is deliberately an environment switch rather than a
+// config key: it is almost always set per-session or per-host.
+func ReduceMotion(getenv func(string) string) bool {
+	if getenv == nil {
+		return false
+	}
+	return getenv("PANTHEON_NO_ANIMATION") != ""
+}
+
+// ColorEnabled applies the conventions every well-behaved CLI follows.
+func ColorEnabled(getenv func(string) string, isTerminal bool) bool {
+	if getenv == nil {
+		return isTerminal
+	}
+	if getenv("NO_COLOR") != "" {
+		return false
+	}
+	if strings.EqualFold(getenv("TERM"), "dumb") {
+		return false
+	}
+	if force := getenv("CLICOLOR_FORCE"); force != "" && force != "0" {
+		return true
+	}
+	return isTerminal
+}
+
+// IsTerminal reports whether f is attached to a character device.
+func IsTerminal(f *os.File) bool {
+	if f == nil {
+		return false
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}

@@ -318,19 +318,28 @@ schema_migrations(version, applied_at)
 
 ## 8. Terminal UI layer
 
-The TUI is **not** the application. It is one frontend of it.
+The interface is the product (ADR-012). Six screens share one frame:
 
-- **Interactive surface:** `pantheon` (no arguments) opens the browser; `pantheon explore` may too.
-- **Non-interactive surface:** `test`, `submit`, `history`, `sync`, `start` emit plain, stable, pipe-safe output and never start a Tea program.
+```
+header (title + breadcrumb)
+rule
+body      ← the only part a screen returns
+rule
+footer (contextual shortcuts, transient status, errors)
+```
 
-Consequences:
-
-- `internal/tui` must be constructible without touching the network or the filesystem directly — it receives already-loaded domain data and returns user intents.
-- Testing strategy per layer: `teatest` for the TUI state machine; plain unit tests plus golden files for CLI output.
-- **Capability detection lives in `internal/ui/theme`**: `NO_COLOR`, `TERM=dumb`, `CLICOLOR_FORCE`, truecolor probe, and terminal width. Views ask the theme for styling; they never hardcode escape sequences or colors.
-- Non-TTY invocation degrades to a static, human-readable dump — never an error.
-
----
+- **`cli` is the only importer of `tui`.** Screens never see a database, a network
+  client, or `os/exec`; they see the `Service` interface, implemented in
+  `internal/cli/tuiadapter.go` over `app.App`.
+- **No colour, glyph, or escape sequence outside `internal/ui`.** Screens ask for
+  meaning.
+- **Every capability has a tested fallback:** colour (`NO_COLOR`, `TERM=dumb`,
+  non-TTY), Unicode (`PANTHEON_ASCII`, non-UTF-8 locale), and motion
+  (`PANTHEON_NO_ANIMATION`).
+- **The editor is launched with `tea.ExecProcess`**, which suspends the program and
+  returns the terminal to the editor. Pantheon never embeds one.
+- **Layout arithmetic is the specification.** A test renders every screen at 56, 80,
+  120 and 200 columns and asserts no line exceeds the width.
 
 ## 9. Trust boundaries
 
@@ -372,7 +381,7 @@ Explicitly **not** designed now: accounts, profiles, remote evaluation, communit
 | Packages | On-demand download over HTTPS only, size and SHA-256 verification, hardened extraction, atomic install. |
 | Runners | Go and C, both modes (ADR-011). Rust, Python and JavaScript are not claimed and their identifiers are refused at run time. |
 | Workspaces | Create from a verified package, never overwrite, self-describing state file. |
-| TUI | Not started. `cli` never imports it. |
+| TUI | Six screens (home, explore, detail, workspace, results, history) plus a generated help overlay. `cli` is the only importer. |
 
 ## 12. Non-goals for v1
 

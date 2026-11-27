@@ -1,0 +1,233 @@
+package ui
+
+import (
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+)
+
+// Rule draws a horizontal line of exactly width columns. It is the only
+// separator Pantheon uses: no boxes, no double borders, no rounded corners.
+func (t Theme) Rule(width int, g Glyphs) string {
+	if width <= 0 {
+		return ""
+	}
+	return t.Faint(strings.Repeat(g.Rule, width))
+}
+
+// Field renders a label/value pair on one line with a fixed label column, which
+// is what gives detail screens their calm alignment.
+func (t Theme) Field(g Glyphs, label, value string, labelWidth int) string {
+	padded := label
+	if pad := labelWidth - len(label); pad > 0 {
+		padded += strings.Repeat(" ", pad)
+	}
+	return "  " + t.Muted(padded) + "  " + value
+}
+
+// Cursor renders a list row, marking the focused one with an accent chevron
+// rather than a background, so the terminal's own selection colour is untouched.
+func (t Theme) Cursor(focused bool, g Glyphs, text string) string {
+	if focused {
+		return "  " + t.Accent(g.Chevron) + " " + t.Selected(text)
+	}
+	return "    " + text
+}
+
+// Hint renders one keyboard shortcut: key in accent, description muted.
+func (t Theme) Hint(key, description string) string {
+	return t.Accent(key) + " " + t.Muted(description)
+}
+
+// Hints joins shortcuts with the theme's dot separator.
+func (t Theme) Hints(g Glyphs, pairs ...[2]string) string {
+	parts := make([]string, 0, len(pairs))
+	for _, pair := range pairs {
+		parts = append(parts, t.Hint(pair[0], pair[1]))
+	}
+	return strings.Join(parts, t.Faint("  "+g.Dot+"  "))
+}
+
+// Badge renders a short classification, e.g. a difficulty. It is text plus
+// colour, never a filled block: a filled block competes with the content.
+func (t Theme) Badge(text string) string { return t.Muted(text) }
+
+// SuccessLine is a confirmation, used sparingly.
+func (t Theme) SuccessLine(g Glyphs, text string) string {
+	return t.Success(g.Check) + " " + text
+}
+
+// FailureLine is a failure headline.
+func (t Theme) FailureLine(g Glyphs, text string) string {
+	return t.Failure(g.Cross) + " " + text
+}
+
+// Empty renders an empty state: what is missing, and the one action that fixes it.
+func (t Theme) Empty(g Glyphs, title, hint string) string {
+	var b strings.Builder
+	b.WriteString(t.Muted(g.Dot) + " " + t.Body(title) + "\n")
+	if hint != "" {
+		b.WriteString("\n  " + t.Muted(hint) + "\n")
+	}
+	return b.String()
+}
+
+// Loading renders progress. With ReduceMotion the spinner is replaced by a static
+// marker, because motion is never load-bearing.
+func (t Theme) Loading(frame, label string, reduced bool) string {
+	marker := frame
+	if reduced || frame == "" {
+		marker = "·"
+	}
+	return t.Accent(marker) + " " + t.Muted(label)
+}
+
+// Danger renders a blocking error with a hint line.
+func (t Theme) Danger(g Glyphs, title, hint string) string {
+	var b strings.Builder
+	b.WriteString(t.Failure(g.Cross) + " " + t.Failure(title) + "\n")
+	if hint != "" {
+		b.WriteString("\n  " + t.Muted(hint) + "\n")
+	}
+	return b.String()
+}
+
+// Truncate shortens text to width columns, appending the ellipsis when it cuts.
+// Width is measured in runes, which is right for the Latin text Pantheon draws.
+func Truncate(s string, width int, ellipsis string) string {
+	if width <= 0 {
+		return ""
+	}
+	runes := []rune(s)
+	if len(runes) <= width {
+		return s
+	}
+	if width <= len([]rune(ellipsis)) {
+		return string(runes[:width])
+	}
+	keep := width - len([]rune(ellipsis))
+	return string(runes[:keep]) + ellipsis
+}
+
+// PadRight pads s with spaces to width columns. ANSI-styled strings must be
+// measured before styling; callers pass the plain width.
+func PadRight(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	if pad := width - len([]rune(s)); pad > 0 {
+		return s + strings.Repeat(" ", pad)
+	}
+	return s
+}
+
+// Wrap wraps plain text to width columns, preserving existing line breaks.
+// It is deliberately simple: Pantheon renders Markdown with Glamour and reserves
+// this for descriptions, where a paragraph is not a document.
+func Wrap(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	var out []string
+	for _, paragraph := range strings.Split(s, "\n") {
+		if strings.TrimSpace(paragraph) == "" {
+			out = append(out, "")
+			continue
+		}
+		words := strings.Fields(paragraph)
+		line := ""
+		for _, word := range words {
+			switch {
+			case line == "":
+				line = word
+			case len([]rune(line))+1+len([]rune(word)) <= width:
+				line += " " + word
+			default:
+				out = append(out, line)
+				line = word
+			}
+		}
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+// WrapPlain wraps text that may already contain escape sequences, measuring by
+// rune count. It exists because the help overlay styles each shortcut before it
+// wraps, and Wrap cannot measure styled text.
+func WrapPlain(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	words := strings.Fields(s)
+	if len(words) == 0 {
+		return s
+	}
+
+	var lines []string
+	line := ""
+	for _, word := range words {
+		// Strip escapes when measuring, so a styled word is not over-counted.
+		plain := stripANSI(word)
+		plainLine := stripANSI(line)
+
+		switch {
+		case plainLine == "":
+			line = word
+		case len([]rune(plainLine))+1+len([]rune(plain)) <= width:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+	if line != "" {
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// stripANSI removes CSI escape sequences for measurement.
+func stripANSI(s string) string {
+	var b strings.Builder
+	inEscape := false
+	for _, r := range s {
+		switch {
+		case r == 0x1b:
+			inEscape = true
+		case inEscape:
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
+				inEscape = false
+			}
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// Clamp keeps n inside [low, high].
+func Clamp(n, low, high int) int {
+	if n < low {
+		return low
+	}
+	if n > high {
+		return high
+	}
+	return n
+}
+
+// JoinVertical stacks blocks with a single blank line between them.
+func JoinVertical(blocks ...string) string {
+	clean := make([]string, 0, len(blocks))
+	for _, block := range blocks {
+		if strings.TrimSpace(block) != "" {
+			clean = append(clean, block)
+		}
+	}
+	return strings.Join(clean, "\n\n")
+}
+
+var _ = lipgloss.NewStyle
