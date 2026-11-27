@@ -91,6 +91,11 @@ type Model struct {
 	resultPos int
 	showLog   bool
 
+	// brief is the statement of the challenge the workspace is about, loaded when
+	// the workspace screen opens. briefOffset scrolls it.
+	brief       *Detail
+	briefOffset int
+
 	loading  bool
 	spinner  spinner.Model
 	status   string
@@ -203,6 +208,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if typed.err != nil {
 			m.err = typed.err
 		}
+		return m, m.ensureBrief()
+
+	case briefLoadedMsg:
+		if typed.err == nil {
+			m.brief = typed.detail
+			m.briefOffset = 0
+		}
 		return m, nil
 
 	case attemptsLoadedMsg:
@@ -241,7 +253,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.workspace = &ws
 		m.back = m.screen
 		m.screen = screenWorkspace
-		return m, loadWorkspaces(m.svc)
+		return m, tea.Batch(loadWorkspaces(m.svc), loadBrief(m.svc, ws.ChallengeID))
 
 	case testedMsg:
 		m.loading = false
@@ -379,6 +391,22 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// ensureBrief loads the statement when the workspace screen would otherwise have
+// nothing to read.
+func (m *Model) ensureBrief() tea.Cmd {
+	if m.workspace == nil {
+		if latest, ok := m.resumeCandidate(); ok {
+			m.workspace = &latest
+		} else {
+			return nil
+		}
+	}
+	if m.brief != nil && m.brief.Entry.ID == m.workspace.ChallengeID {
+		return nil
+	}
+	return loadBrief(m.svc, m.workspace.ChallengeID)
+}
+
 // numberKey maps the digits the tabs advertise to their views. A view that cannot
 // be reached says why instead of doing nothing.
 func (m *Model) numberKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -396,7 +424,7 @@ func (m *Model) numberKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		if latest, ok := m.resumeCandidate(); ok {
 			m.screen, m.err = screenWorkspace, nil
 			m.workspace = &latest
-			return nil, true
+			return m.ensureBrief(), true
 		}
 		m.status, m.statusAt = "no workspace yet — press 2 to pick a challenge", time.Now()
 		return nil, true

@@ -28,6 +28,10 @@ type (
 		detail *Detail
 		err    error
 	}
+	briefLoadedMsg struct {
+		detail *Detail
+		err    error
+	}
 	startedMsg struct {
 		result StartResult
 		err    error
@@ -97,6 +101,17 @@ func loadDetail(svc Service, id string) tea.Cmd {
 		defer cancel()
 		detail, err := svc.Detail(ctx, id)
 		return detailLoadedMsg{detail: &detail, err: err}
+	}
+}
+
+// loadBrief loads the challenge statement for the workspace screen without
+// navigating anywhere: the workspace is where you read and run, not where you browse.
+func loadBrief(svc Service, id string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		detail, err := svc.Detail(ctx, id)
+		return briefLoadedMsg{detail: &detail, err: err}
 	}
 }
 

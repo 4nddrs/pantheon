@@ -20,48 +20,154 @@ func (m *Model) updateWorkspace(msg tea.KeyMsg) tea.Cmd {
 		return m.startTests(m.workspace.Path)
 	case matches(msg, m.keys.Edit):
 		return editorCommand(m, m.workspace.Path)
+	case matches(msg, m.keys.Down):
+		m.scrollBrief(1)
+	case matches(msg, m.keys.Up):
+		m.scrollBrief(-1)
 	}
 	return nil
 }
 
+// viewWorkspace is the workbench: the statement on the left, the environment and the
+// last run on the right. Below 100 columns the panes stack.
 func (m *Model) viewWorkspace() string {
 	if m.workspace == nil {
-		return m.margin() + m.theme.Empty(m.glyphs,
-			"No workspace selected.", "Press q and choose a challenge from explore.")
+		return m.theme.Empty(m.glyphs,
+			"No workspace selected.", "Press 2 and choose a challenge, or 1 to see today's.")
 	}
 
 	theme, g, width := m.theme, m.glyphs, m.contentWidth()
+
+	body := m.bodyLines()
+	if body < 8 {
+		body = 8
+	}
+
+	if width < 100 {
+		// Stacked: the environment first, because it is what you act on.
+		return ui.JoinVertical(
+			theme.PanelSize(g, "environment", m.environmentContent(width), width,
+				ui.Clamp(m.environmentLines()+4, 8, body/2), ui.PanelFocused),
+			theme.PanelSize(g, "brief", m.briefContent(width), width, body, ui.PanelDefault))
+	}
+
+	briefWidth := ui.Clamp(width*56/100, 50, 110)
+	envWidth := width - briefWidth - 2
+
+	return ui.JoinColumns(
+		theme.PanelSize(g, "brief", m.briefContent(briefWidth), briefWidth, body,
+			ui.PanelFocused),
+		briefWidth, 2,
+		theme.PanelSize(g, "environment", m.environmentContent(envWidth), envWidth, body,
+			ui.PanelDefault))
+}
+
+// environmentContent is the right pane: where the code lives, what opens it, and what
+// the last run found.
+func (m *Model) environmentContent(width int) string {
+	theme, g := m.theme, m.glyphs
 	ws := m.workspace
+	paneWidth := ui.Clamp(width-4, 12, width)
+
+	head := theme.Title(ui.Truncate(ws.ChallengeID, paneWidth, g.Ellipsis)) + "\n" +
+		theme.Muted(ws.ChallengeVersion) + theme.Faint("  "+g.Dot+"  ") +
+		theme.Lavender(ws.Language) + theme.Faint("  "+g.Dot+"  ") + m.stateLabel(ws.State)
+
+	editor := "not configured"
+	if spec, ok := m.svc.EditorFor(ws.Path); ok {
+		editor = theme.Lavender(spec.Command)
+	}
+
+	fields := theme.Field(g, "files", ui.Truncate(ws.Path, paneWidth-10, g.Ellipsis), 8) + "\n" +
+		theme.Field(g, "editor", editor, 8)
 
 	var blocks []string
-
-	blocks = append(blocks, theme.Title(ws.ChallengeID))
-
-	blocks = append(blocks, strings.Join([]string{
-		theme.Muted(ws.ChallengeVersion),
-		theme.Accent(ws.Language),
-		m.stateLabel(ws.State),
-	}, theme.Faint("  "+g.Dot+"  ")))
-
-	blocks = append(blocks,
-		theme.Field(g, "location", ui.Truncate(ws.Path, ui.Clamp(width-14, 10, 200), g.Ellipsis), 10))
-
-	if m.results != nil {
-		blocks = append(blocks, theme.Field(g, "last run",
-			verdictSummary(theme, g, m.results.Result), 10))
-	} else {
-		blocks = append(blocks, theme.Field(g, "last run", theme.Muted("never run"), 10))
-	}
-
-	var actions strings.Builder
-	actions.WriteString(theme.Action("t", "run the tests") + "\n")
-	actions.WriteString(theme.Action("e", "open your editor") + "\n")
-	blocks = append(blocks, strings.TrimRight(actions.String(), "\n"))
-
-	if ws.Completed() {
-		blocks = append(blocks, theme.SuccessLine(g, theme.Muted("completed — nothing left to prove")))
-	}
+	blocks = append(blocks, head, fields)
+	blocks = append(blocks, m.lastRunBlock(paneWidth))
+	blocks = append(blocks, theme.Action("t", "run tests")+"   "+theme.Action("e", "editor"))
 	return ui.JoinVertical(blocks...)
+}
+
+// environmentLines is the natural height of the environment pane.
+func (m *Model) environmentLines() int {
+	return 9 + m.lastRunLines()
+}
+
+func (m *Model) lastRunLines() int {
+	if m.results == nil || m.workspace == nil || m.results.Workspace != m.workspace.Path {
+		return 1
+	}
+	lines := 2
+	for range m.results.Result.Tests {
+		if lines >= 6 {
+			break
+		}
+		lines++
+	}
+	return lines
+}
+
+// lastRunSummary is the count without the per-test detail, for runs recorded in a
+// previous session.
+func lastRunSummary(attempt *Attempt) string {
+	if attempt.Passed == nil || attempt.Failed == nil {
+		return "checks ran without detail"
+	}
+	passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
+	if passed == total && total > 0 {
+		return fmt.Sprintf("all %d checks green", total)
+	}
+	return fmt.Sprintf("%d of %d checks green", passed, total)
+}
+
+// lastRunBlock is the inline result: verdict, counts, and the first few checks. The
+// full list stays on the results screen; this pane is the glance.
+func (m *Model) lastRunBlock(width int) string {
+	theme, g := m.theme, m.glyphs
+
+	if m.results == nil || m.workspace == nil || m.results.Workspace != m.workspace.Path {
+		if m.workspace != nil && m.workspace.Last != nil {
+			return theme.Heading("last run") + "\n" +
+				theme.Muted(lastRunSummary(m.workspace.Last)) + "\n" +
+				theme.Faint(humanAgo(m.workspace.Last.StartedAt))
+		}
+		return theme.Heading("last run") + "\n" + theme.Faint("no runs yet")
+	}
+
+	result := m.results.Result
+	passed, failed, known := result.Counts()
+
+	headline := theme.Heading("last run") + "\n"
+	switch {
+	case result.Verdict == runner.VerdictPass && known:
+		headline += theme.Success(fmt.Sprintf("all %d checks green", passed+failed))
+	case known:
+		headline += theme.Muted(fmt.Sprintf("%d of %d checks green", passed, passed+failed))
+	case result.Verdict == runner.VerdictTimeout:
+		headline += theme.Warning("timed out")
+	case result.Verdict == runner.VerdictToolchainMissing:
+		headline += theme.Warning("toolchain missing")
+	default:
+		headline += theme.Muted("could not run")
+	}
+
+	var b strings.Builder
+	b.WriteString(headline)
+	shown := 0
+	for _, test := range result.Tests {
+		if shown >= 4 {
+			break
+		}
+		if test.Status == runner.TestPass {
+			b.WriteString("\n" + theme.Success(g.Check) + " " +
+				theme.Faint(ui.Truncate(test.Name, width-2, g.Ellipsis)))
+		} else {
+			b.WriteString("\n" + theme.Faint(g.Dot) + " " +
+				theme.Muted(ui.Truncate(test.Name, width-2, g.Ellipsis)))
+		}
+		shown++
+	}
+	return b.String()
 }
 
 func (m *Model) stateLabel(state string) string {
@@ -265,6 +371,7 @@ func (m *Model) updateHistory(msg tea.KeyMsg) tea.Cmd {
 		ws := m.workspaces[m.cursor]
 		m.workspace = &ws
 		m.screen = screenWorkspace
+		return m.ensureBrief()
 	}
 	return nil
 }

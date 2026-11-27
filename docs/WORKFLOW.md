@@ -105,30 +105,30 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    ██████╗  █████╗ ███╗   ██╗████████╗██╗  ██╗███████╗ ██████╗ ███╗   ██╗      Good evening.
    ██╔══██╗██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔════╝██╔═══██╗████╗  ██║      What are we building today?
-   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      0/3 completed  ·  10 attempts this week
+   ██████╔╝███████║██╔██╗ ██║   ██║   ███████║█████╗  ██║   ██║██╔██╗ ██║      1 open  ·  0 finished  ·  10 runs this we
    ██╔═══╝ ██╔══██║██║╚██╗██║   ██║   ██╔══██║██╔══╝  ██║   ██║██║╚██╗██║      ▁▁▁▁▁▁█  last 7 days
    ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║███████╗╚██████╔╝██║ ╚████║
    ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
    ◇  CODE FOR THE LOVE OF IT.
 
-   ╭─ CONTINUE BUILDING ────────────────────────────────────────────────────────────────────────────────────────────╮
+   ╭─ ACTIVE CHALLENGE ─────────────────────────────────────────────────────────────────────────────────────────────╮
    │ ◇ build-your-own-grep                                                                 GO   INTERMEDIATE   ~2H  │
    │ Implement the matching core of grep - literal and regular-expression search across lines, with                 │
    │ case-insensitive and inverted matching.                                                                        │
-   │ ░░░░░░░░░░░░░░ 0/10 tests  ·  failed  ·  6m ago                                                                │
-   │  enter  resume    t  spec    s  switch                                                                         │
+   │   files     /tmp/walk/data/workspaces/build-your-own-grep                                                      │
+   │ ░░░░░░░░░░░░░░ 0 of 10 checks green  ·  last run 12m ago                                                       │
+   │  enter  open workspace    e  editor    t  run tests    s  switch                                               │
    ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-   ╭─ UP NEXT ────────────────────────────────────────────╮  ╭─ RECENT ACTIVITY ────────────────────────────────────╮
+   ╭─ MORE CHALLENGES ────────────────────────────────────╮  ╭─ SESSION LOG ────────────────────────────────────────╮
    │                                                      │  │                                                      │
-   │   build-your-own-shell           GO · ADVANCED · ~3H │  │ ✗ build-your-own-grep  failed · 0/10  6m ago         │
-   │   implement-a-hashmap     GO · INTERMEDIATE · ~1H30M │  │ ✗ build-your-own-grep  failed · 0/10  36m ago        │
-   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  1h ago         │
-   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
-   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  2h ago         │
-   │                                                      │  │ ✗ build-your-own-grep  failed · 0/10  3h ago         │
+   │   build-your-own-shell           GO · ADVANCED · ~3H │  │ · ran the checks · 0 of 10 green  12m ago            │
+   │   implement-a-hashmap     GO · INTERMEDIATE · ~1H30M │  │ · ran the checks · 0 of 10 green  42m ago            │
+   │                                                      │  │ · ran the checks · 0 of 10 green  1h ago             │
+   │                                                      │  │ · ran the checks · 0 of 10 green  2h ago             │
+   │                                                      │  │ · ran the checks · 0 of 10 green  2h ago             │
+   │                                                      │  │ · ran the checks · 0 of 10 green  3h ago             │
    ╰──────────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────╯
-
 
 
 
@@ -214,45 +214,49 @@ to none; Unicode degrades to ASCII (`+ - |`, `*`). Neither changes the layout.
  NORMAL  CHALLENGE  1.0.0                                                               S START  T TEST  ? HELP  Q QUIT
 ```
 
+The workspace is the workbench: the statement on the left, scrollable with j/k, and
+the environment on the right — where the code lives, which editor opens it, and what
+the last run found. Running the checks from here keeps the full result one screen
+away.
+
 The author is shown because this is the screen where someone decides to run code
 they did not write. The instructions preview is the first prose paragraph; the full
 text belongs on a reading surface, not in a preview.
 
 ### Workspace
-
 ```
 ◇ PANTHEON  0.1.0                                                                                   build-your-own-grep
     1 HOME   2 EXPLORE   3 WORKSPACE   4 HISTORY   5 SETTINGS
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-   build-your-own-grep
-
-   1.0.0  ·  go  ·  attempted
-
-     location    /tmp/walk/data/workspaces/build-your-own-grep
-
-     last run    never run
-
-    t  run the tests
-    e  open your editor
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+   ╭─ BRIEF ─────────────────────────────────────────────────────╮  ╭─ ENVIRONMENT ─────────────────────────────────╮
+   │ Build your own grep                                         │  │ build-your-own-grep                           │
+   │                                                             │  │ 1.0.0  ·  go  ·  attempted                    │
+   │ grep is one of the oldest tools you use every day, and one  │  │                                               │
+   │ of the most under-appreciated. Strip away the flags and it  │  │   files     /tmp/walk/data/workspaces/build-y │
+   │ does one thing: tell you which lines of a stream match a    │  │   editor    nvim                              │
+   │ pattern.                                                    │  │                                               │
+   │                                                             │  │ last run                                      │
+   │ In this challenge you implement that one thing. The         │  │ 0 of 10 checks green                          │
+   │ command-line plumbing — flags, files, stdin — is already    │  │ 12m ago                                       │
+   │ written. Your job is the matching engine underneath it.     │  │                                               │
+   │                                                             │  │  t  run tests    e  editor                    │
+   │ The shape of the program                                    │  │                                               │
+   │                                                             │  │                                               │
+   │   grep [-i] [-v] PATTERN [FILE...]                          │  │                                               │
+   │                                                             │  │                                               │
+   │ Flag · Meaning                                              │  │                                               │
+   │ -i · Ignore case                                            │  │                                               │
+   │ -v · Invert: print lines that do not match                  │  │                                               │
+   │                                                             │  │                                               │
+   │ With no FILE, read standard input. With files, search each  │  │                                               │
+   │ one in order.                                               │  │                                               │
+   │                                                             │  │                                               │
+   │ What you implement                                          │  │                                               │
+   │                                                             │  │                                               │
+   │ Two functions in starter/go/main.go. Their signatures are   │  │                                               │
+   │ fixed — the tests call them directly.                       │  │                                               │
+   │ 26/99 · j/k scroll                                          │  │                                               │
+   ╰─────────────────────────────────────────────────────────────╯  ╰───────────────────────────────────────────────╯
 
  NORMAL  WORKSPACE  GO  ATTEMPTED                                                      T TEST  E EDITOR  ? HELP  Q QUIT
 ```

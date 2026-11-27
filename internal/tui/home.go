@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -35,6 +36,12 @@ func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 		}
 		return m.resume()
 	case matches(msg, m.keys.Today):
+		// t is "work on it": run the checks when there is a workspace, and open the
+		// statement when there is not.
+		if latest, ok := m.resumeCandidate(); ok {
+			m.workspace = &latest
+			return m.startTests(latest.Path)
+		}
 		if m.today == nil {
 			m.err = fmt.Errorf("no challenge for today — press r to refresh the catalog")
 			return nil
@@ -42,7 +49,16 @@ func (m *Model) updateHome(msg tea.KeyMsg) tea.Cmd {
 		m.loading = true
 		m.err = nil
 		return tea.Batch(loadDetail(m.svc, m.today.ID), m.spinner.Tick)
-	case matches(msg, []string{"s"}), matches(msg, []string{"e"}):
+	case matches(msg, m.keys.Edit):
+		if latest, ok := m.resumeCandidate(); ok {
+			m.workspace = &latest
+			return editorCommand(m, latest.Path)
+		}
+		m.screen = screenExplore
+		if len(m.filtered) == 0 {
+			m.applyFilters()
+		}
+	case matches(msg, []string{"s"}):
 		m.screen = screenExplore
 		if len(m.filtered) == 0 {
 			m.applyFilters()
@@ -64,7 +80,7 @@ func (m *Model) resume() tea.Cmd {
 	if latest, ok := m.resumeCandidate(); ok {
 		m.workspace = &latest
 		m.screen = screenWorkspace
-		return nil
+		return m.ensureBrief()
 	}
 	if m.today != nil {
 		m.loading = true
@@ -137,7 +153,7 @@ func (m *Model) viewHome() string {
 	left := m.banner(width)
 	right := theme.Muted(m.greeting()) + "\n" +
 		theme.Title("What are we building today?") + "\n" +
-		theme.Faint(m.progressLine()) + "\n" +
+		theme.Faint(m.rhythmLine()) + "\n" +
 		m.activityLine()
 
 	leftWidth := m.bannerWidth(width) + 2
@@ -186,29 +202,40 @@ func (m *Model) revealWidth() int {
 	return m.bannerWidth(m.contentWidth())
 }
 
-// progressLine is the only summary the header carries: how much is complete, and
-// how much work happened this week. No streak: Pantheon does not keep one.
-func (m *Model) progressLine() string {
-	completed := 0
+// rhythmLine is the workshop's pulse: what is open, what is finished, and how much
+// time was spent this week. No streak, and no completion ratio to chase.
+func (m *Model) rhythmLine() string {
+	open, finished := 0, 0
 	for _, ws := range m.workspaces {
 		if ws.Completed() {
-			completed++
+			finished++
+			continue
 		}
-	}
-	total := 0
-	if m.catalog != nil {
-		total = len(m.catalog.Latest())
+		open++
 	}
 
-	line := fmt.Sprintf("%d/%d completed", completed, total)
+	parts := make([]string, 0, 3)
+	parts = append(parts, plural(open, "open", "open"))
+	parts = append(parts, plural(finished, "finished", "finished"))
 	if week := len(m.attemptsThisWeek()); week > 0 {
-		noun := "attempts"
-		if week == 1 {
-			noun = "attempt"
-		}
-		line += fmt.Sprintf("  %s  %d %s this week", m.glyphs.Dot, week, noun)
+		parts = append(parts, fmt.Sprintf("%d run%s this week", week, pluralS(week)))
 	}
-	return line
+	return strings.Join(parts, "  "+m.glyphs.Dot+"  ")
+}
+
+// plural renders "1 open" / "2 open"; label is invariant here, kept explicit.
+func plural(count int, singular, many string) string {
+	if count == 1 {
+		return fmt.Sprintf("%d %s", count, singular)
+	}
+	return fmt.Sprintf("%d %s", count, many)
+}
+
+func pluralS(count int) string {
+	if count == 1 {
+		return ""
+	}
+	return "s"
 }
 
 // activityLine is a seven-day histogram of real attempts. It is information, not a
@@ -281,9 +308,9 @@ func (m *Model) focusCard(width int) string {
 		target = nil
 	}
 
-	title := "today's focus"
+	title := "ready to build"
 	if resuming {
-		title = "continue building"
+		title = "active challenge"
 	}
 
 	var lines []string
@@ -296,8 +323,11 @@ func (m *Model) focusCard(width int) string {
 		}
 		lines = append(lines, m.titleAndBadges(latest.ChallengeID, badges, width-4)...)
 		lines = append(lines, theme.Muted(twoLines(m.descriptionOf(latest.ChallengeID), width-4, g.Ellipsis)))
+		lines = append(lines, theme.Field(g, "files",
+			ui.Truncate(latest.Path, width-18, g.Ellipsis), 8))
 		lines = append(lines, ui.Truncate(m.attemptLine(latest), width-4, g.Ellipsis))
-		lines = append(lines, theme.Action("enter", "resume")+"   "+theme.Action("t", "spec")+
+		lines = append(lines, theme.Action("enter", "open workspace")+"   "+
+			theme.Action("e", "editor")+"   "+theme.Action("t", "run tests")+
 			"   "+theme.Action("s", "switch"))
 	case target != nil:
 		badges := []string{
@@ -307,9 +337,9 @@ func (m *Model) focusCard(width int) string {
 		}
 		lines = append(lines, m.titleAndBadges(target.ID, badges, width-4)...)
 		lines = append(lines, theme.Muted(twoLines(target.Description, width-4, g.Ellipsis)))
-		lines = append(lines, theme.Faint("not started"))
-		lines = append(lines, theme.Action("enter", "start")+"   "+theme.Action("t", "spec")+
-			"   "+theme.Action("s", "switch"))
+		lines = append(lines, theme.Faint("no workspace yet — nothing to open"))
+		lines = append(lines, theme.Action("enter", "start building")+"   "+
+			theme.Action("t", "read the spec")+"   "+theme.Action("s", "switch"))
 	}
 
 	return theme.Panel(g, title, strings.Join(lines, "\n"), width, ui.PanelFocused)
@@ -324,23 +354,21 @@ func (m *Model) attemptLine(ws WorkspaceSummary) string {
 	}
 
 	attempt := ws.Last
-	failed := attempt.Verdict != "pass"
-
-	state := theme.Success
-	if failed {
-		state = theme.Failure
-	}
 
 	var parts []string
 	if attempt.Passed != nil && attempt.Failed != nil {
 		passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
-		if total > 0 {
+		if total > 0 && passed == total {
 			parts = append(parts, theme.Progress(g, passed, total, 14)+" "+
-				state(fmt.Sprintf("%d/%d tests", passed, total)))
+				theme.Success(fmt.Sprintf("all %d checks green", total)))
+		} else if total > 0 {
+			parts = append(parts, theme.Progress(g, passed, total, 14)+" "+
+				theme.Muted(fmt.Sprintf("%d of %d checks green", passed, total)))
 		}
+	} else {
+		parts = append(parts, theme.Muted("checks ran without detail"))
 	}
-	parts = append(parts, state(verdictLabel(attempt.Verdict)))
-	parts = append(parts, theme.Faint(humanAgo(attempt.StartedAt)))
+	parts = append(parts, theme.Faint("last run "+humanAgo(attempt.StartedAt)))
 
 	return strings.Join(parts, theme.Faint("  "+g.Dot+"  "))
 }
@@ -454,12 +482,12 @@ func (m *Model) homeGrid(width int) string {
 	if width < 90 {
 		left := m.nextUpContent(width - 4)
 		leftHeight := ui.Clamp(lineCount(left)+4, 6, available)
-		blocks := []string{theme.PanelSize(g, "up next", padPane(left), width, leftHeight,
+		blocks := []string{theme.PanelSize(g, "more challenges", padPane(left), width, leftHeight,
 			ui.PanelDefault)}
 
 		if remaining := available - leftHeight - 1; remaining >= 7 {
-			right := m.activityContent(width - 4)
-			blocks = append(blocks, theme.PanelSize(g, "recent activity", padPane(right),
+			right := m.sessionContent(width - 4)
+			blocks = append(blocks, theme.PanelSize(g, "session log", padPane(right),
 				width, ui.Clamp(lineCount(right)+4, 6, remaining), ui.PanelDefault))
 		}
 		return ui.JoinVertical(blocks...)
@@ -469,13 +497,13 @@ func (m *Model) homeGrid(width int) string {
 	rightWidth := width - leftWidth - 2
 
 	leftContent := m.nextUpContent(leftWidth - 4)
-	rightContent := m.activityContent(rightWidth - 4)
+	rightContent := m.sessionContent(rightWidth - 4)
 
 	height := ui.Clamp(maxInt(lineCount(leftContent), lineCount(rightContent))+4, 7, available)
 
-	left := theme.PanelSize(g, "up next", padPane(leftContent), leftWidth, height,
+	left := theme.PanelSize(g, "more challenges", padPane(leftContent), leftWidth, height,
 		ui.PanelDefault)
-	right := theme.PanelSize(g, "recent activity", padPane(rightContent), rightWidth, height,
+	right := theme.PanelSize(g, "session log", padPane(rightContent), rightWidth, height,
 		ui.PanelDefault)
 
 	return ui.JoinColumns(left, leftWidth, 2, right)
@@ -554,36 +582,59 @@ func (m *Model) nextUpContent(width int) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// activityContent is the recent-attempts list. Verdicts and counts only: the store
-// does not keep per-test names, and inventing them would be a lie.
-func (m *Model) activityContent(width int) string {
+// sessionContent is the workshop log: when the workspace was opened or created, and
+// what the last runs found. Counts and verdicts only: the store does not keep
+// per-test names, and inventing them would be a lie.
+func (m *Model) sessionContent(width int) string {
 	theme, g := m.theme, m.glyphs
-	if len(m.attempts) == 0 {
-		return theme.Faint("no attempts yet — run a test to start the record")
+
+	type entry struct {
+		at   time.Time
+		text string
+		tone int
+	}
+	var entries []entry
+
+	if latest, ok := m.resumeCandidate(); ok {
+		switch {
+		case latest.LastOpenedAt != nil:
+			entries = append(entries, entry{*latest.LastOpenedAt,
+				"opened " + latest.ChallengeID, 0})
+		default:
+			entries = append(entries, entry{latest.CreatedAt,
+				"started " + latest.ChallengeID, 0})
+		}
+	}
+
+	for _, attempt := range m.attempts {
+		text := "ran the checks"
+		tone := 0
+		if attempt.Passed != nil && attempt.Failed != nil {
+			passed, total := *attempt.Passed, *attempt.Passed+*attempt.Failed
+			text = fmt.Sprintf("ran the checks · %d of %d green", passed, total)
+			if passed == total && total > 0 {
+				tone = 1
+			}
+		}
+		entries = append(entries, entry{attempt.StartedAt, text, tone})
+	}
+
+	sort.Slice(entries, func(i, j int) bool { return entries[i].at.After(entries[j].at) })
+	if len(entries) == 0 {
+		return theme.Faint("nothing yet — open a challenge and run its checks")
 	}
 
 	var b strings.Builder
-	for i, attempt := range m.attempts {
+	for i, item := range entries {
 		if i >= 6 {
 			break
 		}
-
-		marker := theme.Success(g.Check)
-		summary := verdictLabel(attempt.Verdict)
-		if attempt.Verdict != "pass" {
-			marker = theme.Failure(g.Cross)
-			summary = theme.Failure(summary)
-		} else {
-			summary = theme.Success(summary)
+		marker := theme.Faint(g.Dot)
+		if item.tone == 1 {
+			marker = theme.Success(g.Check)
 		}
-		if attempt.Passed != nil && attempt.Failed != nil {
-			summary += theme.Faint(fmt.Sprintf(" · %d/%d", *attempt.Passed,
-				*attempt.Passed+*attempt.Failed))
-		}
-
-		challenge := ui.Truncate(attempt.Challenge, width-26, g.Ellipsis)
-		b.WriteString(marker + " " + theme.Muted(challenge) + "  " +
-			summary + "  " + theme.Faint(humanAgo(attempt.StartedAt)) + "\n")
+		b.WriteString(marker + " " + theme.Muted(item.text) + "  " +
+			theme.Faint(humanAgo(item.at)) + "\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

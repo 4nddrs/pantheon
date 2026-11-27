@@ -143,3 +143,12 @@ estimate; the focused row gets a `▸` marker inside the filled band. The progre
 renders the completed run in the success colour and the remaining run faint, so 0%
 still reads as a bar, and the count, verdict and bar share the state colour. The
 sparkline dims empty days. The status bar no longer prints `q quit` twice.
+
+### Revision — workshop tone
+
+Home's card is the active challenge: files path, checks-green bar, and open / editor /
+run / switch. The lower panes are "more challenges" and a session log (opened,
+started, checks run). The workspace is a workbench: a normalised statement pane with
+j/k scrolling on the left, environment and last run on the right, with the recorded
+attempt shown when the current session has no result. Copy avoids the exam register
+without hiding failures.

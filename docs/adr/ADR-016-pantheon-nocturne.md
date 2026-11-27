@@ -171,6 +171,14 @@ written: a **streak** (the product keeps none, ADR-013) is replaced by a seven-d
 histogram of real attempts, and a **"Stage 3/6"** bar is replaced by tests passed over
 tests run, because challenge manifests declare no stages.
 
+A seventh pass brought the tone back to the workshop. The home card is the active
+challenge, with its files, a checks-green bar and the four actions that matter
+(open, editor, run, switch); the lower panes are "more challenges" and a session log.
+The workspace became a workbench: the statement on the left with a normalised
+Markdown view and j/k scrolling, the environment and last run on the right. Copy
+dropped the exam register — "0 of 10 checks green", "last run 12m ago" — without
+hiding a failure.
+
 The shell, components, capability ladder and the "no state by hue alone" rule are
 unchanged.
 
