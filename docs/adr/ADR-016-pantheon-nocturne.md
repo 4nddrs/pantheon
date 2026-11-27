@@ -159,8 +159,9 @@ three degrade: without fills they fall back to a chevron and plain uppercase tex
 A fifth pass turned the body into panes, the way a terminal IDE does. Explore and
 history are master-detail: a list pane and a detail pane, each filling the body
 height, split at 100 columns and stacked below it. Home puts the mark and the
-question side by side when the width allows, and the page uses the whole terminal
-instead of a capped column. `PanelSize` and `JoinColumns` are the primitives; a pane
+question side by side when the width allows, and the page uses the terminal's width
+with a four-column gutter — no page cap, because capping and centring a wide terminal
+trades a readable line for two large empty margins. `PanelSize` and `JoinColumns` are the primitives; a pane
 that stops at its last line is no longer possible.
 
 A sixth pass rebuilt the home screen around what actually exists: the mark and the

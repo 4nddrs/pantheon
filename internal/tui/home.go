@@ -365,7 +365,8 @@ func (m *Model) focusCard(width int, tone ui.PanelTone) string {
 	lines = append(lines, theme.Lavender(name))
 	lines = append(lines, meta)
 	lines = append(lines, "")
-	lines = append(lines, theme.Muted(twoLines(description, width-4, g.Ellipsis)))
+	// Panels use the width; prose keeps a readable measure inside them.
+	lines = append(lines, theme.Muted(twoLines(description, ui.Clamp(width-4, 20, 110), g.Ellipsis)))
 	lines = append(lines, ui.Truncate(progress, width-4, g.Ellipsis))
 	lines = append(lines, "")
 	lines = append(lines, actions)
@@ -567,7 +568,7 @@ func (m *Model) previewContent(width int) string {
 	head := theme.Lavender(ui.Truncate(entry.Title, width, g.Ellipsis)) + "\n" +
 		m.metaLine(firstLanguage(entry.Languages), entry.Difficulty, entry.DisplayTime())
 
-	body := theme.Muted(twoLines(entry.Description, width, g.Ellipsis))
+	body := theme.Muted(twoLines(entry.Description, ui.Clamp(width, 20, 110), g.Ellipsis))
 
 	return ui.JoinVertical(head, body, theme.Action("enter", "open"))
 }

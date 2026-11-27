@@ -737,22 +737,21 @@ func (m *Model) viewStatus() string {
 	return m.theme.StatusBar(m.contentWidth(), left, right)
 }
 
-// pageMargin is the breath between the page and the terminal's edges. Content that
-// touches the frame reads as cramped even when it is correct.
+// pageMargin is the breath between the page and the terminal's edges. A little is
+// enough: the page uses the terminal's width, it just does not touch its frame.
 const pageMargin = 4
 
-// contentWidth is the page: the terminal less its margins, capped at 120 columns.
-// Beyond that the page is centred, because a paragraph stretched across 200
-// columns is unreadable and a card pinned to the left edge looks abandoned.
+// contentWidth is the terminal less its gutter. There is no page cap: capping and
+// centring a wide terminal trades a readable line for two large empty margins.
 func (m *Model) contentWidth() int {
-	return ui.Clamp(m.width-2*pageMargin, 20, 120)
+	return ui.Clamp(m.width-2*pageMargin, 20, m.width)
 }
 
-// marginX is the left gutter that centres the page on a wide terminal.
+// marginX is the left gutter of the page.
 func (m *Model) marginX() int {
 	margin := (m.width - m.contentWidth()) / 2
-	if margin < pageMargin {
-		margin = pageMargin
+	if margin < 1 {
+		margin = 1
 	}
 	return margin
 }

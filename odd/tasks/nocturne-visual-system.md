@@ -168,3 +168,9 @@ the challenge list takes focus. The lower panes expand to a clean row above the 
 bar. The progress bar gained rails so an empty track reads as a bar at 0%. Browsing
 `more challenges` swaps the right pane from the session log to a live preview of the
 selected challenge, and escape restores it.
+
+### Revision — a little margin, not a frame
+
+The four-column gutter stayed; the 120-column page cap and its centring did not. On a
+184-column terminal that cap left 32 empty columns on each side, which reads as waste,
+not as air. Panels use the width; prose keeps a 110-column measure inside them.
