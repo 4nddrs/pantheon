@@ -222,7 +222,12 @@ func BaseURL(source string) string {
 		return filepath.Dir(source)
 	}
 	if i := strings.LastIndex(source, "/"); i > 0 {
-		return source[:i]
+		// The trailing slash is load-bearing. Without it, url.ResolveReference
+		// treats the base as a file and replaces its last segment, so a package
+		// URL resolved against ".../main/dist" becomes ".../main/challenges/..."
+		// — one directory too high. Caught by an end-to-end run against the real
+		// published tree, not by unit tests with a hand-built base.
+		return source[:i] + "/"
 	}
 	return ""
 }

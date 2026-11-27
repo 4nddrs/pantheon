@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -154,7 +155,9 @@ func TestBaseURL(t *testing.T) {
 	if got := filepath.ToSlash(BaseURL("/data/content/catalog.json")); got != "/data/content" {
 		t.Errorf("local base = %q", got)
 	}
-	if got := BaseURL("https://example.org/repo/catalog.json"); got != "https://example.org/repo" {
+	// A remote base keeps its trailing slash so relative references resolve inside
+	// the directory rather than beside it.
+	if got := BaseURL("https://example.org/repo/catalog.json"); got != "https://example.org/repo/" {
 		t.Errorf("remote base = %q", got)
 	}
 }
@@ -180,5 +183,26 @@ func TestFetchRefusesPlaintextRemote(t *testing.T) {
 	client := NewClient(filepath.Join(t.TempDir(), "catalog.json"))
 	if _, err := client.Fetch(context.Background(), "http://example.org/catalog.json", false); err == nil {
 		t.Fatal("http catalogs must be refused")
+	}
+}
+
+func TestBaseURLResolvesPackagesRelativeToTheCatalogDirectory(t *testing.T) {
+	base := BaseURL("https://example.org/repo/main/dist/catalog.json")
+	if !strings.HasSuffix(base, "/") {
+		t.Fatalf("base %q must end with a slash, or ResolveReference drops its last segment", base)
+	}
+
+	// The property that matters: resolving a package URL must stay under dist/,
+	// which is exactly what the installer does with ResolveReference.
+	resolved, err := neturl.Parse(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, err := neturl.Parse("challenges/x/1.0.0.tar.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resolved.ResolveReference(ref).String(); got != "https://example.org/repo/main/dist/challenges/x/1.0.0.tar.gz" {
+		t.Errorf("resolved = %q", got)
 	}
 }
