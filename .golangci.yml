@@ -15,18 +15,21 @@ linters:
     - misspell
     - unconvert
 
-issues:
-  exclude-use-default: false
-
 linters-settings:
   depguard:
     rules:
-      main:
+      # Rule D2 from docs/ARCHITECTURE.md: challenge code is executed through one
+      # seam, so timeouts, output caps and future isolation are implemented once.
+      # internal/editor is the only exemption, and it launches a trusted binary
+      # chosen by the user, not challenge code.
+      no-direct-process-execution:
+        files:
+          - "!$test"
+          - "!**/internal/runner/exec/**"
+          - "!**/internal/editor/**"
         deny:
           - pkg: os/exec
             desc: >-
-              Only internal/runner/exec may start processes (ADR-007). Use the
-              execution seam so timeouts, output caps, and future isolation are
-              implemented once.
-        files:
-          - "!**/internal/runner/exec/**"
+              Only internal/runner/exec may start processes for challenge code
+              (ADR-007). internal/editor is the single exemption for launching the
+              user's editor.

@@ -350,31 +350,32 @@ func TestHistoryJSONShape(t *testing.T) {
 	}
 }
 
-func TestUnimplementedCommandsExitWithTheirOwnCode(t *testing.T) {
-	cases := [][]string{
-		{"today"},
-		{"start", "build-your-own-grep"},
-		{"test"},
-		{"sync"},
+func TestTodayIsStillAnHonestGap(t *testing.T) {
+	inst := newInstallation(t)
+	code, _, errOut := inst.run("today")
+	if code != ExitNotImplemented {
+		t.Fatalf("exit = %d, want %d", code, ExitNotImplemented)
 	}
-	for _, args := range cases {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			inst := newInstallation(t)
-			code, _, errOut := inst.run(args...)
-			if code != ExitNotImplemented {
-				t.Fatalf("exit = %d, want %d", code, ExitNotImplemented)
-			}
-			if !strings.Contains(errOut, "not implemented") {
-				t.Errorf("stderr should say the feature is missing, got %q", errOut)
-			}
-			if !strings.Contains(errOut, "needs") {
-				t.Errorf("stderr should name what is missing, got %q", errOut)
-			}
-		})
+	if !strings.Contains(errOut, "not implemented") {
+		t.Errorf("stderr should say the feature is missing, got %q", errOut)
+	}
+	if !strings.Contains(errOut, "needs") {
+		t.Errorf("stderr should name what is missing, got %q", errOut)
 	}
 }
 
-func TestRemoteSourceIsRefusedWithAnExplanation(t *testing.T) {
+func TestTestOutsideAWorkspaceExplainsItself(t *testing.T) {
+	inst := newInstallation(t)
+	code, _, errOut := inst.run("test", "--workspace", t.TempDir())
+	if code != ExitFailure {
+		t.Fatalf("exit = %d, want %d", code, ExitFailure)
+	}
+	if !strings.Contains(errOut, "not inside a Pantheon workspace") {
+		t.Errorf("stderr = %q", errOut)
+	}
+}
+
+func TestRemoteSourceNeedsSyncFirst(t *testing.T) {
 	inst := newInstallation(t)
 	inst.writeConfig(t, "challenge:\n  source: https://example.org/catalog.json\n")
 
@@ -382,7 +383,18 @@ func TestRemoteSourceIsRefusedWithAnExplanation(t *testing.T) {
 	if code != ExitFailure {
 		t.Fatalf("exit = %d", code)
 	}
-	if !strings.Contains(out, "not implemented") {
-		t.Errorf("output = %q", out)
+	if !strings.Contains(out, "pantheon sync") {
+		t.Errorf("the message should point at sync:\n%s", out)
+	}
+}
+
+func TestExploreWithoutAnyCatalogSuggestsSync(t *testing.T) {
+	inst := newInstallation(t)
+	code, out, _ := inst.run("explore")
+	if code != ExitFailure {
+		t.Fatalf("exit = %d", code)
+	}
+	if !strings.Contains(out, "pantheon sync") {
+		t.Errorf("the message should point at sync:\n%s", out)
 	}
 }

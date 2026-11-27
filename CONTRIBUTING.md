@@ -32,7 +32,7 @@ was already broken.
 | --- | --- |
 | **Never write to an existing workspace.** | The product's core promise is that your code is yours. Content updates must have no code path that touches it (ADR-006). |
 | **The manifest is declarative.** No field may carry a command. | Executing contributor-supplied commands is remote code execution by design (ADR-004). |
-| **One execution seam.** No `os/exec` outside `internal/runner/exec`. | Isolation and limits must be implementable once, not five times (ADR-007). |
+| **One execution seam.** No `os/exec` outside `internal/runner/exec` and `internal/editor`. | Isolation and limits must be implementable once, not five times (ADR-007). The editor is the exemption because it runs a trusted binary with the user's real environment. |
 | **Do not claim a sandbox.** | Timeouts and output caps are not isolation. Say what is true (ADR-008). |
 | **Never fabricate functionality.** | A command without an implementation returns exit code 3 and names the gap. A believable placeholder is worse than an honest one. |
 | **No silent fallbacks.** | Unknown configuration keys, unexpected package entries, and unsupported spec versions are errors with explanations, not guesses. |
@@ -53,7 +53,27 @@ Exit codes are part of the contract: `0` success, `1` failure, `3` not implement
 
 ---
 
-## 4. Touching the challenge specification
+## 4. Adding a runner
+
+A runner implements three methods and **both** execution models (ADR-011):
+
+- **suite mode** — the tests directory contains source files; build and run them.
+- **script mode** — the tests directory contains `cases.json`; build the user's
+  program once and run it per case, comparing output with `runner.CompareCase`.
+
+Rules that are not negotiable:
+
+- Never call `os/exec`. Take the `*exec.Executor` you are given.
+- Build in a scratch directory, never in the user's workspace.
+- Report `VerdictToolchainMissing` with an install hint instead of letting a
+  missing compiler look like a failing test.
+- Per-test detail is all-or-nothing: if you cannot parse the whole suite, set
+  `DetailAvailable = false` rather than showing a partial list that hides failures.
+- Add fixtures to `internal/testkit` and assert red-then-green for both modes. A
+  runner whose tests do not pass is not a supported runner, and its language id
+  must not be advertised.
+
+## 5. Touching the challenge specification
 
 Core ships its own copy of the published schemas under `assets/schemas/`, and
 `assets/assets_test.go` pins their digests.
@@ -68,7 +88,7 @@ Changing a schema is a two-repository change:
 
 ---
 
-## 5. Testing expectations
+## 6. Testing expectations
 
 - **Isolation.** Any test that touches storage sets `PANTHEON_DATA_HOME`,
   `PANTHEON_CONFIG_HOME` and `PANTHEON_CACHE_HOME` to a temporary directory. A test
@@ -83,7 +103,7 @@ Changing a schema is a two-repository change:
 
 ---
 
-## 6. Commits
+## 7. Commits
 
 Conventional Commits, one coherent unit each:
 
@@ -100,7 +120,7 @@ RFC3339Nano trims trailing zeros, so ORDER BY disagreed with chronology.
 
 ---
 
-## 7. Pull requests
+## 8. Pull requests
 
 A reviewable pull request:
 
@@ -113,7 +133,7 @@ Changes that violate §2 are rejected regardless of test coverage.
 
 ---
 
-## 8. Reporting a design problem
+## 9. Reporting a design problem
 
 Open an issue with the failing assumption, not the patch. A patch that works
 while contradicting ADR-006 is a bug with good tests.

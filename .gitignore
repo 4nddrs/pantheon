@@ -30,3 +30,6 @@ coverage.html
 # Local development scratch (see docs/DEVELOPMENT.md)
 .tmp/
 coverage.out
+
+# Agent tooling caches
+.atl/.skill-registry.cache.json

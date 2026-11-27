@@ -82,21 +82,41 @@ rm -rf .tmp && go run ./cmd/pantheon
 `.tmp/` is gitignored. `pantheon config` prints every resolved path, which is the
 quickest way to confirm the override took effect.
 
-### Dogfooding against real challenge content
+### Running the full loop against real content
 
-Point the configuration at the checked-out content repository:
+Build the content and point Pantheon at the generated catalog:
 
 ```bash
+(cd ../pantheon-challenges && make catalog)   # regenerates dist/ + catalog.json
+
 mkdir -p .tmp/config
 cat > .tmp/config/config.yaml <<EOF
 challenge:
-  source: $PWD/../pantheon-challenges/catalog.json
+  source: $PWD/../pantheon-challenges/dist/catalog.json
 EOF
 
+go run ./cmd/pantheon sync
 go run ./cmd/pantheon explore
+go run ./cmd/pantheon start build-your-own-grep --no-editor
+cd .tmp/data/workspaces/build-your-own-grep && go run ../../../../.../cmd/pantheon test
 ```
 
-`explore` reads the catalog directly; it does not need storage or a download.
+**Use `dist/catalog.json`, not the repository-root `catalog.json`.** Package URLs
+are relative to the catalog's own location, and the published packages live under
+`dist/challenges/…`. Pointing at the root copy resolves to paths that only exist
+on the published origin.
+
+### Complete offline run
+
+Nothing after `start` needs the network:
+
+```bash
+PANTHEON_DATA_HOME=... pantheon start build-your-own-grep --no-editor
+cd <workspace> && pantheon test
+```
+
+`sync` also degrades gracefully: if the source is unreachable, the last valid
+catalog is used and the command says so.
 
 ---
 
@@ -114,7 +134,13 @@ go run ./cmd/pantheon explore
 | `internal/store` | SQLite and migrations |
 | `internal/workspace` | workspace state file |
 | `internal/security` | path containment |
-| `internal/runner` | runner contract (no implementations yet) |
+| `internal/runner` | runner contract, case model, registry |
+| `internal/runner/exec` | the only place a challenge process is started |
+| `internal/runner/golang` | Go, suite and script modes |
+| `internal/runner/crunner` | C, suite (TAP) and script modes |
+| `internal/packages` | download, verify, extract, install |
+| `internal/editor` | launching the user's editor |
+| `internal/testkit` | fixture challenges used by the tests |
 | `internal/ui` | themes and capability detection |
 | `assets` | embedded schemas |
 
@@ -139,7 +165,20 @@ each, and recorded in `schema_migrations`.
 
 ---
 
-## 7. Inspecting the database
+## 7. Execution model
+
+A challenge is judged in one of two ways, decided by what its test tree contains
+(ADR-011):
+
+| Test tree contains | Model | Core does |
+| --- | --- | --- |
+| `*_test.go`, `*.c` | suite | merges the tests, builds, runs, parses detail |
+| `cases.json` | script | builds the user's program once, runs it per case |
+
+Fixtures for both live in `internal/testkit` and are exercised by the runner
+tests. Adding a runner means implementing both modes; neither is optional.
+
+## 8. Inspecting the database
 
 The file is plain SQLite, and timestamps are RFC 3339 text so it stays readable:
 
@@ -154,7 +193,7 @@ comment on `timeLayout` in `internal/store/store.go`.
 
 ---
 
-## 8. Conventions
+## 9. Conventions
 
 - **Errors are user-facing.** If a message cannot tell the user what to do next,
   it is not finished.
@@ -162,7 +201,9 @@ comment on `timeLayout` in `internal/store/store.go`.
   return exit code 3 and name what is missing. Do not replace that with a
   plausible-looking placeholder.
 - **No colour outside `internal/ui`.** Views ask for semantic styles.
-- **No `os/exec` outside the execution seam.** When `runner/exec` lands, a
-  `depguard` rule will enforce it; until then it is a review rule.
+- **No `os/exec` outside the execution seam.** `internal/runner/exec` and
+  `internal/editor` are the only exemptions, and a `depguard` rule enforces it.
+  The editor is exempt because it launches a trusted binary with the user's real
+  environment and no timeout — the opposite of what challenge execution needs.
 - **Conventional Commits**, no AI attribution, tests and docs in the same commit
   as the behaviour they describe.

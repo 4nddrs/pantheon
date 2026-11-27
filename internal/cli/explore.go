@@ -34,7 +34,12 @@ listing.`,
 			}
 			defer runtime.Close()
 
-			cat, err := runtime.LoadCatalog()
+			// Cached first: browsing must work offline and must not depend on a
+			// configured source once a catalog has been synchronised.
+			cat, err := runtime.LoadCachedCatalog()
+			if err != nil {
+				cat, err = runtime.LoadCatalog()
+			}
 			if err != nil {
 				if report, ok := explainCatalogFailure(runtime, err); ok {
 					fmt.Fprint(cmd.OutOrStdout(), report)
@@ -131,22 +136,20 @@ func explainCatalogFailure(runtime interface {
 	switch {
 	case errors.Is(err, catalog.ErrNoSource):
 		var b strings.Builder
-		b.WriteString("No challenge source is configured.\n\n")
-		b.WriteString("Set `challenge.source` in your configuration file to a catalog location:\n")
-		b.WriteString("  - an absolute path to a catalog.json file, or\n")
-		b.WriteString("  - an http(s) URL (remote catalogs are not implemented yet).\n\n")
-		b.WriteString("Local development against the content repository:\n")
+		b.WriteString("No challenge catalog is available yet.\n\n")
+		b.WriteString("Run `pantheon sync` to fetch the official catalog:\n")
+		b.WriteString("  " + catalog.OfficialSource + "\n\n")
+		b.WriteString("Or point `challenge.source` at a local catalog.json file:\n")
 		b.WriteString("  challenge:\n")
-		b.WriteString("    source: /absolute/path/to/pantheon-challenges/catalog.json\n\n")
+		b.WriteString("    source: /absolute/path/to/pantheon-challenges/dist/catalog.json\n\n")
 		b.WriteString("Run `pantheon config` to see the configuration file path.\n")
 		return b.String(), true
 
 	case errors.Is(err, catalog.ErrRemoteSource):
-		var b strings.Builder
-		b.WriteString("Remote catalogs are not implemented in this build.\n\n")
-		b.WriteString("Configured source: " + runtime.SourceDescription() + "\n\n")
-		b.WriteString("For now, point `challenge.source` at a local catalog.json file.\n")
-		return b.String(), true
+		// Reachable when a remote source is configured but nothing has been
+		// synchronised yet: browsing reads the cache, it does not download.
+		return "The catalog at " + runtime.SourceDescription() +
+			" has not been fetched yet.\n\nRun `pantheon sync` first.\n", true
 	}
 	return "", false
 }

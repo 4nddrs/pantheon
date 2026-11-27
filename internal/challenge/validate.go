@@ -66,8 +66,25 @@ func Parse(data []byte) (*Manifest, error) {
 	return &m, nil
 }
 
-// LoadFromDir reads and fully validates a challenge package directory.
+// LoadFromDir reads and fully validates a challenge package directory whose
+// name encodes its identity, as it does inside the cache.
 func LoadFromDir(dir string) (*Manifest, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	return LoadFromDirAs(dir, Options{
+		ExpectedID:      filepath.Base(filepath.Dir(abs)),
+		ExpectedVersion: filepath.Base(abs),
+	})
+}
+
+// LoadFromDirAs validates a package directory against an explicit identity.
+//
+// Installation needs this: the archive is extracted into a temporary directory
+// whose name says nothing, and the identity comes from the catalog entry that was
+// verified, not from a path.
+func LoadFromDirAs(dir string, opts Options) (*Manifest, error) {
 	path := filepath.Join(dir, ManifestFile)
 
 	data, err := os.ReadFile(path)
@@ -87,12 +104,7 @@ func LoadFromDir(dir string) (*Manifest, error) {
 		return nil, err
 	}
 
-	opts := Options{Root: dir}
-	if abs, err := filepath.Abs(dir); err == nil {
-		opts.ExpectedVersion = filepath.Base(abs)
-		opts.ExpectedID = filepath.Base(filepath.Dir(abs))
-	}
-
+	opts.Root = dir
 	if err := Validate(m, opts); err != nil {
 		var ve *ValidationError
 		if errors.As(err, &ve) {

@@ -7,10 +7,10 @@ programming. It is not a productivity tool, not an interview platform, and not a
 AI agent. It offers thoughtfully designed challenges, in a calm environment that
 respects the terminal, editor, and toolchain you already use.
 
-> **Status: Phase 03 — Core foundation.** The CLI, configuration, storage, and
-> challenge specification support are real. Challenge execution, workspace
-> creation, catalog synchronisation, and the interactive browser are not
-> implemented yet; those commands say so and exit with code 3.
+> **Status: Phase 04 — distribution and execution.** You can synchronise a
+> catalog, discover challenges, download one, create a workspace, open it in your
+> editor, run its tests with your own toolchain, and come back later to your work.
+> The interactive browser (`today`) is not implemented and says so.
 
 ## Install
 
@@ -25,30 +25,34 @@ Requires Go 1.24+. No C toolchain: SQLite is the pure-Go driver.
 ## Use
 
 ```bash
-pantheon              # first run: creates directories and storage, shows status
-pantheon version      # build information
-pantheon config       # every setting, where it came from, and resolved paths
-pantheon explore      # list challenges from the configured catalog
-pantheon history      # workspaces, progress, recent sessions
-pantheon help         # every command
-```
-
-To list challenges, point Pantheon at a catalog:
-
-```yaml
-# pantheon config --init, then edit
-challenge:
-  source: /absolute/path/to/pantheon-challenges/catalog.json
+pantheon sync                          # fetch and validate the catalog
+pantheon explore                       # list what is available
+pantheon start build-your-own-grep     # download, verify, create a workspace, open your editor
+cd ~/.local/share/pantheon/workspaces/build-your-own-grep
+pantheon test                          # run the suite with your own toolchain
+pantheon history                       # what you started and finished
+pantheon cache list                    # what is downloaded and what is in use
 ```
 
 | Command | State |
 | --- | --- |
-| `version`, `config`, `explore`, `history`, `help` | working |
-| `start`, `test`, `today`, `sync` | named gap, exit code 3 |
+| `sync`, `explore`, `start`, `test`, `history`, `cache`, `config`, `version` | working |
+| `today` | named gap, exit code 3 |
 
-A gap with an honest message is the product decision, not an oversight. A
+A gap with an honest message is a product decision, not an oversight. A
 plausible-looking placeholder would be worse: you cannot tell it is fake until it
 wastes your afternoon.
+
+By default the catalog comes from the official source. To work offline or against
+a local copy:
+
+```yaml
+# pantheon config --init, then edit
+challenge:
+  source: /absolute/path/to/a/catalog.json
+```
+
+After one successful `sync`, the catalog keeps working with no network.
 
 ## Configuration
 
@@ -72,12 +76,26 @@ Pantheon copies a starter into a workspace and then never writes there again. A
 content update cannot overwrite your work, because there is no code path that
 writes to an existing workspace. See [ADR-006](docs/adr/ADR-006-local-workspace-and-storage-model.md).
 
+## Execution and what it does not protect
+
+Challenge code runs as you, on your machine, with your network. Pantheon bounds
+it: a wall-clock timeout, a process-group kill that survives a child ignoring
+`SIGTERM`, an output cap, a pinned working directory, and an environment built
+from an allowlist so tokens and cloud credentials never reach the child.
+
+**It is not a sandbox, and the docs never call it one.** A malicious challenge can
+still read your files, reach the network, and delete your work.
+[ADR-008](docs/adr/ADR-008-execution-security-model.md) enumerates exactly what is
+not prevented.
+
+Downloaded packages are only installed after their size and SHA-256 match the
+catalog, extraction rejects absolute paths, `..`, symlinks, hardlinks, device
+nodes and duplicate entries, and nothing becomes visible until the manifest
+validates.
+
 ## What v1 is not
 
-- **Not a sandbox.** Challenge code runs with your privileges on your machine.
-  Timeouts, output caps, and an environment allowlist reduce the blast radius;
-  they do not isolate. [ADR-008](docs/adr/ADR-008-execution-security-model.md)
-  enumerates what is not prevented, deliberately.
+- **Not a sandbox.** See above.
 - **Not an editor.** Pantheon opens yours.
 - **Not finished.** See the command table above.
 

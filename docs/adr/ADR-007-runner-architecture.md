@@ -1,6 +1,6 @@
 # ADR-007: Runner architecture
 
-**Status:** Proposed
+**Status:** Proposed — interface revised by [ADR-011](ADR-011-challenge-execution-model.md)
 **Date:** 2026-11-26
 
 ## Context

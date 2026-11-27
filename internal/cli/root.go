@@ -153,6 +153,7 @@ did locally.`,
 		newStartCommand(ctx),
 		newTestCommand(ctx),
 		newSyncCommand(ctx),
+		newCacheCommand(ctx),
 	)
 	return root
 }

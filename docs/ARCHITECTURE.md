@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Phase 01 — proposed, pending approval |
+| **Status** | Phase 04 — distribution and execution implemented |
 | **Scope** | Pantheon Core (`pantheon`), the content contract, and its relationship with `pantheon-challenges` |
 | **Spec versions referenced** | Challenge Specification `1.0`, Catalog `1.0` |
 | **Related** | [`ROADMAP.md`](ROADMAP.md), [`RISKS.md`](RISKS.md), [`OPEN-DECISIONS.md`](OPEN-DECISIONS.md), [`adr/`](adr/) |
@@ -70,11 +70,16 @@ pantheon/
 │   ├── config/              # configuration loading, validation, editor resolution
 │   ├── paths/               # per-platform directory resolution (ADR-010)
 │   ├── challenge/           # Specification 1.0: models, YAML, schema + semantic validation
-│   ├── catalog/             # distribution index: models, loading, schema validation
+│   ├── catalog/             # distribution index: models, loading, HTTP client, offline cache
+│   ├── packages/            # download, digest verification, safe extraction, install
+│   ├── editor/              # launching the user's editor (the one os/exec exemption)
 │   ├── store/               # SQLite: schema, migrations, repositories
 │   ├── workspace/           # workspace state file and path rules
 │   ├── security/            # path containment primitives
-│   ├── runner/              # Runner interface, Result, Registry (no implementations yet)
+│   ├── runner/              # Runner contract, Result, registry, case model
+│   │   ├── exec/            # the only place a challenge process is started
+│   │   ├── golang/          # Go: suite and script modes
+│   │   └── crunner/         # C: suite (TAP) and script modes
 │   ├── ui/                  # design system: themes, capability detection
 │   └── tui/                 # (pending) Bubble Tea frontend
 └── docs/
@@ -91,11 +96,14 @@ pantheon/
 | `config` | Load and validate `config.yaml`, resolve the editor | Touch the filesystem outside its own file |
 | `paths` | Resolve base directories per platform and override | Create directories silently |
 | `challenge` | Parse and validate a manifest against spec 1.0 | Know about runners, storage or the network |
-| `catalog` | Model and load the distribution index | Download packages or decide where they go |
+| `catalog` | Model, fetch and cache the distribution index | Extract or install packages |
+| `packages` | Download, verify, extract and install atomically | Decide which version a user wants |
+| `editor` | Launch the user's editor | Be reachable from challenge execution |
 | `store` | Persist structured state; run migrations | Store user source code |
 | `workspace` | Own the workspace state file and path rules | Copy starters or run tests |
 | `security` | Containment checks for untrusted paths | Decide policy; callers do |
-| `runner` | Runner contract, result model, registry | Be imported by `store` or `challenge` |
+| `runner` | Runner contract, result model, registry, case comparison | Be imported by `store` or `challenge` |
+| `runner/exec` | Timeouts, process-group kill, output caps, environment allowlist | Know what language it runs |
 | `ui` | Semantic styles and colour capability detection | Contain business logic |
 | `tui` *(pending)* | Interactive frontend | Print outside the Tea program |
 | `assets` | Embed the published schemas | Be modified at runtime |
@@ -210,21 +218,47 @@ If a challenge version disappears upstream, the existing workspace keeps working
 
 ---
 
-## 6. Execution flow (`pantheon test`)
+## 6. Execution flows
+
+### `pantheon sync`
+
+```
+cli/sync
+  └─► catalog.Client.Fetch   https (or a local file), 20s timeout, size cap
+  └─► catalog.Load           JSON Schema validation, spec-version filtering
+  └─► catalog.Save           atomic write + ETag sidecar (last known good)
+  └─► store                  upsert challenge metadata and version rows
+```
+
+No packages are downloaded. A catalog update is an index update; making it a mass
+download would be slow and rude.
+
+### `pantheon start <id>`
+
+```
+cli/start
+  └─► cached catalog (never the network: offline start must work)
+  └─► packages.Ensure        HTTPS only, size + SHA-256, hardened extraction,
+                             manifest validation, atomic rename into the cache
+  └─► workspace.Create       copy the starter into a staging directory, write the
+                             state file, rename into place — never overwrite
+  └─► store                  workspace + progress rows
+  └─► runner.Probe           report a missing toolchain next to the remedy
+```
+
+### `pantheon test`
 
 ```
 cli/test
-  └─► store: resolve workspace → (challenge id, version, language)
-  └─► workspace: verify path, snapshot mutable files list
-  └─► catalog/cache: locate cached challenge at the pinned version
-  └─► challenge: parse + validate manifest
-  └─► runner: registry.Lookup(language)
-        └─► Probe()      toolchain present? fail fast with guidance
-        └─► Prepare()    build command, working dir, env
-        └─► exec.Run()   ctx timeout, output cap, restricted env
-        └─► Parse()      native output → Result
-  └─► cli: render Result (plain text, pipe-safe)
-  └─► store: append attempt record
+  └─► workspace.Find         walk up for .pantheon-state.json
+  └─► packages.Cached        the pinned version must be installed
+  └─► challenge.LoadFromDir  re-validate the cached manifest
+  └─► runner.Registry.Lookup → Probe
+  └─► runner.Run
+        ├─ suite mode:  copy workspace → temp, merge tests, build, run, parse
+        └─ script mode: copy workspace → temp, build once, run cases.json per case
+  └─► cli: render Result (plain text, pipe-safe, --json available)
+  └─► store: attempt row (failures included) + progress state
 ```
 
 Two properties matter here:
@@ -249,6 +283,8 @@ The relative structure below is identical on every platform.
 │   └── challenges/
 │       └── <challenge-id>/
 │           └── <version>/         # immutable, extracted
+├── challenges/                    # immutable installed packages
+│   └── <challenge-id>/<version>/
 ├── workspaces/
 │   └── <challenge-id>/            # user-owned
 │       ├── .pantheon-state.json   # id, version, language, timestamps, progress
@@ -256,7 +292,9 @@ The relative structure below is identical on every platform.
 └── pantheon.db                    # SQLite
 
 <config>/config.yaml              # YAML, not TOML: one fewer parser dependency
-<cache>/                          # downloads in flight, logs
+<cache>/
+├── build/                       # compiler caches; safe to delete
+└── sandbox/                     # HOME and TMPDIR for every child process
 ```
 
 Notes:
@@ -330,8 +368,10 @@ Explicitly **not** designed now: accounts, profiles, remote evaluation, communit
 | Configuration | Loading, validation, provenance, editor resolution, documented defaults. |
 | Storage | SQLite with one migration; tables for challenges, versions, workspaces, progress, sessions, attempts, preferences. |
 | Manifest support | YAML, JSON Schema 2020-12, and semantic validation matching the published contract. |
-| Catalog | Models, schema validation, local-file loading, spec-version filtering. Remote fetching is refused explicitly. |
-| Runners | Interface and registry only. No implementation, therefore `test` cannot run. |
+| Catalog | Models, schema validation, HTTP and local sources, ETag revalidation, last-known-good cache, offline access. |
+| Packages | On-demand download over HTTPS only, size and SHA-256 verification, hardened extraction, atomic install. |
+| Runners | Go and C, both modes (ADR-011). Rust, Python and JavaScript are not claimed and their identifiers are refused at run time. |
+| Workspaces | Create from a verified package, never overwrite, self-describing state file. |
 | TUI | Not started. `cli` never imports it. |
 
 ## 12. Non-goals for v1
